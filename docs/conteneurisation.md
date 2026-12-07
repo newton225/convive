@@ -143,7 +143,7 @@ Cette archive reste sur le serveur : elle protège d'une erreur de livraison, pa
 git pull
 docker compose build app web 2>&1 | tail -6
 docker compose run --rm migrate
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 docker compose ps
 ```
 
@@ -175,7 +175,7 @@ entièrement au vert, avec le numéro de version et l'estampille de la livraison
 ```
 git checkout <commit noté>
 docker compose build app web 2>&1 | tail -6
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 ```
 
 Revenir ensuite sur `main` (`git checkout main`) avant la livraison suivante.

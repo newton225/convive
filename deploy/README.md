@@ -49,7 +49,7 @@ docker compose exec -T app php artisan convive:backup        # sauvegarde
 git pull                                                     # récupérer le code
 docker compose build app web 2>&1 | tail -6                  # construire les images
 docker compose run --rm migrate                              # migrations
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 docker compose ps                                            # cinq services Up
 ```
 
@@ -67,7 +67,7 @@ Revenir en arrière (migrations qui n'ont fait qu'ajouter) :
 ```
 git checkout <commit noté>
 docker compose build app web 2>&1 | tail -6
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 git checkout main                                            # avant la livraison suivante
 ```
 

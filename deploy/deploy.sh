@@ -111,7 +111,7 @@ step "Migrations (le site tourne encore sur l'ancien code)"
 docker compose run --rm migrate
 
 step "Bascule sur le nouveau code"
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 
 step "Attente du démarrage"
 sleep 10

@@ -25,7 +25,7 @@ step "Construction des images"
 docker compose build app web 2>&1 | tail -6
 
 step "Bascule"
-docker compose up -d --no-build --force-recreate app queue scheduler web
+docker compose up -d --no-build --force-recreate app queue scheduler web reverb
 sleep 10
 
 bash "$ROOT/deploy/check.sh"
