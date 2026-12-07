@@ -3,6 +3,7 @@ import { Download, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
 import InputError from '@/components/input-error';
+import { QuizFileDropZone } from '@/components/quiz/quiz-file-drop-zone';
 import { QuizFileFormatHelp } from '@/components/quiz/quiz-file-format-help';
 import { QuizImportPreviewRow } from '@/components/quiz/quiz-import-preview-row';
 import { QuizTextFormatHelp } from '@/components/quiz/quiz-text-format-help';
@@ -17,7 +18,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Table,
@@ -224,16 +224,10 @@ export function QuizImportDialog({ tenantSlug, eventId }: Props) {
                                     {t('quiz.import.file_label')}
                                 </Label>
                                 <QuizFileFormatHelp />
-                                <Input
+                                <QuizFileDropZone
                                     id="quiz-import-file"
-                                    type="file"
-                                    accept=".xlsx"
-                                    onChange={(changed) =>
-                                        setFile(
-                                            changed.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                    data-test="quiz-import-file"
+                                    file={file}
+                                    onChange={setFile}
                                 />
                                 <InputError message={errors.file} />
                                 <DownloadButton

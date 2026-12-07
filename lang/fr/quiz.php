@@ -174,6 +174,12 @@ Faux',
         'seconds' => ':seconds s pour répondre',
         'correct' => 'Bonne réponse',
         'row_ok' => 'OK',
+        'drop' => [
+            'title' => 'Glissez votre fichier Excel ici',
+            'hint' => 'ou cliquez pour le choisir (.xlsx)',
+            'replace' => 'Glissez un autre fichier ou cliquez pour le remplacer',
+            'refused' => 'Ce fichier n\'est pas un fichier Excel (.xlsx). Partez du modèle à télécharger ci-dessous.',
+        ],
         'columns' => [
             'line' => 'Ligne',
             'round' => 'Manche',

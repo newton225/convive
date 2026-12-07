@@ -174,6 +174,12 @@ Faux',
         'seconds' => ':seconds s to answer',
         'correct' => 'Correct answer',
         'row_ok' => 'OK',
+        'drop' => [
+            'title' => 'Drop your Excel file here',
+            'hint' => 'or click to choose it (.xlsx)',
+            'replace' => 'Drop another file or click to replace it',
+            'refused' => 'This file is not an Excel file (.xlsx). Start from the template to download below.',
+        ],
         'columns' => [
             'line' => 'Line',
             'round' => 'Round',
