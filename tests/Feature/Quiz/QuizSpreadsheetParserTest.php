@@ -67,6 +67,42 @@ class QuizSpreadsheetParserTest extends TestCase
         $this->assertSame(20, $rows[1]->durationSeconds);
     }
 
+    public function test_un_csv_d_excel_en_francais_point_virgule_et_accents_windows_est_lu(): void
+    {
+        $csv = "Manche;Question;Type;A;B;C;D;Bonnes réponses;Durée (s)\r\n"
+            ."Connaissance générale;Qui était juge sous un palmier ?;choix unique;Jaël;Débora;Mical;Anne;B;25\r\n"
+            ."Connaissance générale;Lesquelles figurent dans le fruit ?;choix multiple;La jalousie;La bienveillance;La patience;La douceur;B, C, D;\r\n";
+        $file = UploadedFile::fake()->createWithContent('questions.csv', (string) mb_convert_encoding($csv, 'Windows-1252', 'UTF-8'));
+
+        $rows = (new QuizSpreadsheetParser)->parse($file);
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('Connaissance générale', $rows[0]->round);
+        $this->assertSame(['Jaël', 'Débora', 'Mical', 'Anne'], array_column($rows[0]->options, 'text'));
+        $this->assertSame([false, true, false, false], array_column($rows[0]->options, 'isCorrect'));
+        $this->assertSame(25, $rows[0]->durationSeconds);
+        $this->assertSame([false, true, true, true], array_column($rows[1]->options, 'isCorrect'));
+        $this->assertTrue($rows[0]->isValid());
+        $this->assertTrue($rows[1]->isValid());
+    }
+
+    public function test_un_csv_de_google_sheets_a_virgules_en_utf8_est_lu(): void
+    {
+        $csv = "\u{FEFF}Manche,Question,Type,A,B,C,D,Bonnes reponses,Duree (s)\n"
+            ."Connaissance générale,\"Qui, parmi eux, fut choisi ?\",choix multiple,Philippe,Nicanor,Barnabas,Nicolas,\"A, B, D\",20\n"
+            ."Connaissance générale,Priscille et Aquilas ont aidé Apollos.,vrai ou faux,,,,,Vrai,\n";
+        $file = UploadedFile::fake()->createWithContent('questions.csv', $csv);
+
+        $rows = (new QuizSpreadsheetParser)->parse($file);
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('Qui, parmi eux, fut choisi ?', $rows[0]->prompt);
+        $this->assertSame([true, true, false, true], array_column($rows[0]->options, 'isCorrect'));
+        $this->assertSame([true, false], array_column($rows[1]->options, 'isCorrect'));
+        $this->assertTrue($rows[0]->isValid());
+        $this->assertTrue($rows[1]->isValid());
+    }
+
     public function test_un_type_inconnu_est_signale(): void
     {
         $rows = (new QuizSpreadsheetParser)->parse($this->workbook([

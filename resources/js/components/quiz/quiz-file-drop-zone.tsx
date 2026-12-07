@@ -11,9 +11,9 @@ type Props = {
 };
 
 /**
- * Le fichier Excel de l'import : on le glisse dans la zone ou on clique pour le choisir. Le champ de
- * fichier natif reste en dessous, pour le clavier et les lecteurs d'ecran ; un fichier qui n'est pas un
- * .xlsx est refuse ici, le serveur revalide quoi qu'il arrive.
+ * Le fichier Excel ou CSV de l'import : on le glisse dans la zone ou on clique pour le choisir. Le champ de
+ * fichier natif reste en dessous, pour le clavier et les lecteurs d'ecran ; un fichier qui n'est ni un
+ * .xlsx ni un .csv est refuse ici, le serveur revalide quoi qu'il arrive.
  */
 export function QuizFileDropZone({ id, file, onChange }: Props) {
     const { t } = useTranslation();
@@ -21,9 +21,10 @@ export function QuizFileDropZone({ id, file, onChange }: Props) {
     const [refused, setRefused] = useState(false);
 
     const take = (picked: File | null) => {
-        const isExcel = picked?.name.toLowerCase().endsWith('.xlsx') ?? false;
-        setRefused(picked !== null && !isExcel);
-        onChange(isExcel ? picked : null);
+        const name = picked?.name.toLowerCase() ?? '';
+        const accepted = name.endsWith('.xlsx') || name.endsWith('.csv');
+        setRefused(picked !== null && !accepted);
+        onChange(accepted ? picked : null);
     };
 
     const drop = (event: DragEvent<HTMLLabelElement>) => {
@@ -79,7 +80,7 @@ export function QuizFileDropZone({ id, file, onChange }: Props) {
                 <input
                     id={id}
                     type="file"
-                    accept=".xlsx"
+                    accept=".xlsx,.csv"
                     className="sr-only"
                     onChange={(changed) => {
                         take(changed.target.files?.[0] ?? null);

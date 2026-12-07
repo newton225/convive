@@ -7,6 +7,7 @@ use App\Imports\QuizQuestionsImport;
 use App\Models\QuizQuestion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
@@ -23,7 +24,9 @@ final class QuizSpreadsheetParser
      */
     public function parse(UploadedFile $file): array
     {
-        $sheet = Excel::toArray(new QuizQuestionsImport, $file)[0] ?? [];
+        $sheet = $this->isCsv($file)
+            ? Excel::toArray($this->csvImport($file), $file, null, ExcelFormat::CSV)[0] ?? []
+            : Excel::toArray(new QuizQuestionsImport, $file)[0] ?? [];
         $headings = array_map(fn ($cell) => $this->normalize((string) $cell), array_shift($sheet) ?? []);
         $columns = array_flip($headings);
 
@@ -72,6 +75,29 @@ final class QuizSpreadsheetParser
         }
 
         return $rows;
+    }
+
+    private function isCsv(UploadedFile $file): bool
+    {
+        return strtolower($file->getClientOriginalExtension()) === 'csv';
+    }
+
+    /**
+     * Le separateur se lit sur la ligne d'en-tete, la plus frequente des trois l'emporte : la colonne
+     * « Bonnes reponses » contient elle-meme des virgules, un separateur impose casserait l'un des deux
+     * formats. Un fichier qui n'est pas de l'UTF-8 valide vient d'Excel sous Windows (Windows-1252).
+     */
+    private function csvImport(UploadedFile $file): QuizQuestionsImport
+    {
+        $content = (string) file_get_contents($file->getRealPath());
+        $header = strtok($content, "\r\n") ?: '';
+        $counts = [';' => substr_count($header, ';'), ',' => substr_count($header, ','), "\t" => substr_count($header, "\t")];
+        arsort($counts);
+
+        return new QuizQuestionsImport(
+            delimiter: (string) array_key_first($counts),
+            encoding: mb_check_encoding($content, 'UTF-8') ? 'UTF-8' : 'Windows-1252',
+        );
     }
 
     private function type(string $value): ?QuizQuestionType

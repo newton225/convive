@@ -8,6 +8,7 @@ use App\Models\QuizRound;
 use App\Models\User;
 use App\Settings\ProtectionSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Inertia\Support\SessionKey;
 use Tests\TestCase;
 
@@ -133,6 +134,27 @@ class QuizImportTest extends TestCase
             ->assertSessionHasErrors('import');
 
         $tenant->asCurrent(fn () => $this->assertSame(0, QuizQuestion::count()));
+    }
+
+    public function test_seuls_les_fichiers_excel_et_csv_sont_acceptes(): void
+    {
+        $owner = User::factory()->withTwoFactor()->create();
+        $tenant = $this->quizTenant($owner);
+        $event = $this->quizEvent($tenant);
+        $url = route('tenants.events.quiz.import.preview', [$tenant, $event]);
+        $csv = "Manche;Question;Type;A;B;C;D;Bonnes reponses;Duree (s)\nCulture;Capitale ?;choix unique;Abidjan;Yamoussoukro;;;B;\n";
+
+        $this->actingAs($owner)
+            ->post($url, ['file' => UploadedFile::fake()->createWithContent('questions.csv', $csv)])
+            ->assertSessionHasNoErrors();
+        $this->assertCount(1, session(SessionKey::FLASH_DATA)['quizImportPreview']);
+
+        $this->actingAs($owner)
+            ->post($url, ['file' => UploadedFile::fake()->create('questions.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('file');
+        $this->actingAs($owner)
+            ->post($url, ['file' => UploadedFile::fake()->createWithContent('questions.txt', $csv)])
+            ->assertSessionHasErrors('file');
     }
 
     public function test_le_modele_se_telecharge(): void
