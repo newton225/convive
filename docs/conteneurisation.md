@@ -15,7 +15,7 @@ serveur physique**, hors des conteneurs.
 | `queue` | `queue:work` : cartes, rappels, alertes |
 | `scheduler` | `schedule:work` : expirations, rappels, alertes de fin, sauvegardes, contrôles |
 | `redis` | cache à étiquettes et files, mot de passe, jamais exposé hors du réseau Docker |
-| `reverb` | temps réel du jeu de questions (WebSocket, Laravel Reverb). Publie `127.0.0.1:8081` |
+| `reverb` | temps réel du jeu de questions (WebSocket, Laravel Reverb). Publie `127.0.0.1:28417` |
 | `migrate` | une fois par livraison : `migrate`, `tenants:migrate`, `tenants:sync-permissions`, `convive:release`, `queue:restart` (profil `deploy`) |
 
 Les trois rôles de l'application (`app`, `queue`, `scheduler`) utilisent **la même image** et le **même
@@ -43,7 +43,9 @@ générique et transmet à `127.0.0.1:8080`. Ses adresses vont dans `TRUSTED_PRO
 
 Le jeu de questions projeté (décision du 2026-12-06) pousse chaque question aux téléphones par WebSocket.
 Le service `reverb` écoute dans le réseau des conteneurs sur `reverb:8080` ; l'hôte le publie sur
-`127.0.0.1:8081`.
+`127.0.0.1:28417`. Port choisi loin des ports courants (8081 etait deja pris par un service Java du VPS,
+incident du 2026-12-07) et hors de la plage des connexions sortantes de Linux (32768 a 60999) ;
+`REVERB_EXTERNAL_PORT` le change, nginx doit suivre.
 
 Réglages de `.env.production` :
 
@@ -70,7 +72,7 @@ d'après `VITE_REVERB_HOST`) :
 
 ```nginx
 location ~ ^/(app|apps)/ {
-    proxy_pass http://127.0.0.1:8081;
+    proxy_pass http://127.0.0.1:28417;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "Upgrade";
