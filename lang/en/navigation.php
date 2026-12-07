@@ -22,6 +22,7 @@ return [
     'audit' => 'Action history',
     'treasury' => 'Treasury',
     'entry_control' => 'Entry control',
+    'game_mode' => 'Game mode',
     'ticket_template' => 'Ticket template',
     'profiles' => 'Profiles and permissions',
     'console' => 'Operations console',

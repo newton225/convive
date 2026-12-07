@@ -22,6 +22,7 @@ return [
     'audit' => 'Historique des actions',
     'treasury' => 'Trésorerie',
     'entry_control' => "Contrôle à l'entrée",
+    'game_mode' => 'Mode jeu',
     'ticket_template' => 'Gabarit du billet',
     'profiles' => 'Profils et permissions',
     'console' => 'Console d\'exploitation',

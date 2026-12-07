@@ -3,6 +3,8 @@ import { Download, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
 import InputError from '@/components/input-error';
+import { QuizFileFormatHelp } from '@/components/quiz/quiz-file-format-help';
+import { QuizTextFormatHelp } from '@/components/quiz/quiz-text-format-help';
 import { SubmitButton } from '@/components/submit-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -228,9 +230,7 @@ export function QuizImportDialog({ tenantSlug, eventId }: Props) {
                                 <Label htmlFor="quiz-import-text" required>
                                     {t('quiz.import.text_label')}
                                 </Label>
-                                <p className="text-muted-foreground text-sm">
-                                    {t('quiz.import.text_help')}
-                                </p>
+                                <QuizTextFormatHelp onUseExample={setText} />
                                 <Textarea
                                     id="quiz-import-text"
                                     rows={14}
@@ -248,9 +248,7 @@ export function QuizImportDialog({ tenantSlug, eventId }: Props) {
                                 <Label htmlFor="quiz-import-file" required>
                                     {t('quiz.import.file_label')}
                                 </Label>
-                                <p className="text-muted-foreground text-sm">
-                                    {t('quiz.import.file_help')}
-                                </p>
+                                <QuizFileFormatHelp />
                                 <Input
                                     id="quiz-import-file"
                                     type="file"

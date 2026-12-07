@@ -14,6 +14,7 @@ return [
         'question_saved' => 'Question saved.',
         'question_deleted' => 'Question deleted.',
         'imported' => ':count questions added.',
+        'durations_saved' => '{0} No question to change: they have all been played.|{1} Duration of 1 question set to :seconds seconds.|[2,*] Duration of :count questions set to :seconds seconds.',
         'handed_out' => 'Prize marked as handed out.',
         'released' => 'The ticket can now join the game from another phone.',
     ],
@@ -29,6 +30,14 @@ return [
 
     'editor' => [
         'settings_title' => 'Who can play',
+        'durations' => [
+            'title' => 'Question duration',
+            'help' => 'Gives the same duration to several questions at once, imported or not. Questions already played keep theirs. For a single question, edit it in its round.',
+            'scope' => 'Questions concerned',
+            'all' => 'All rounds',
+            'seconds' => 'Time to answer (seconds)',
+            'apply' => 'Apply',
+        ],
         'requires_arrival' => 'Only tickets scanned at the door can play',
         'requires_arrival_help' => 'Prevents playing from a photo of the projected QR code. Turn it off only if tickets are not scanned at the door.',
         'add_round' => 'Add a round',
@@ -87,10 +96,75 @@ return [
         'tab_text' => 'Paste a text',
         'tab_file' => 'Excel file',
         'text_label' => 'Questions',
-        'text_help' => 'A round title on its own line, numbered questions "1.", answers "A." to "D." or "Vrai" and "Faux", and a star * at the end of each correct answer.',
         'file_label' => 'Excel file (.xlsx)',
-        'file_help' => 'One row per question, with the template columns.',
         'template' => 'Download the template',
+        'format_title' => 'Expected format',
+        'text_rules' => [
+            'round' => 'A round title goes alone on its line, before its questions. Without a title, questions go into "Manche 1".',
+            'question' => 'Each question starts with its number: "1." or "1)".',
+            'options' => 'The answers follow, one per line, from "A." to "D." (2 to 4 answers).',
+            'true_false' => 'For a true or false question, write only "Vrai" and "Faux", each on its own line.',
+            'star' => 'Put a star * right at the end of each correct answer, and nowhere else.',
+            'types' => 'The type is worked out on its own: one star gives a single choice, several stars a multiple choice (all must be ticked to win), "Vrai" and "Faux" a true or false.',
+            'duration' => 'Each question lasts 20 seconds. After the import, the duration can be changed for all questions or one round ("Question duration"), or question by question (5 to 120 seconds).',
+            'duplicates' => 'A question already in the game is refused.',
+        ],
+        'example_title' => 'Example (questions stay in the language they are written in)',
+        'example_text' => 'Culture générale
+1. Quelle est la capitale politique de la Côte d\'Ivoire ?
+A. Abidjan
+B. Yamoussoukro*
+C. Bouaké
+D. San-Pédro
+
+2. Lesquels de ces pays sont en Afrique de l\'Ouest ?
+A. Ghana*
+B. Kenya
+C. Sénégal*
+D. Mali*
+
+3. Le fleuve Niger traverse le Mali.
+Vrai*
+Faux',
+        'use_example' => 'Insert this example',
+        'file_intro' => 'Download the template, fill in one row per question without changing the first row, then upload the file.',
+        'file_columns' => [
+            'column' => 'Column',
+            'content' => 'What it holds',
+            'example' => 'Example',
+        ],
+        'file_rows' => [
+            'round' => [
+                'name' => 'Manche',
+                'content' => 'The round name. Empty: "Manche 1".',
+                'example' => 'Culture générale',
+            ],
+            'question' => [
+                'name' => 'Question',
+                'content' => 'The question.',
+                'example' => 'What is the political capital of Côte d\'Ivoire?',
+            ],
+            'type' => [
+                'name' => 'Type',
+                'content' => '"choix unique", "choix multiple" or "vrai ou faux".',
+                'example' => 'choix unique',
+            ],
+            'options' => [
+                'name' => 'A, B, C, D',
+                'content' => 'The answers, at least two. Leave them empty for a true or false.',
+                'example' => 'Abidjan, Yamoussoukro, Bouaké, San-Pédro',
+            ],
+            'answers' => [
+                'name' => 'Bonnes reponses',
+                'content' => 'The correct letter or letters, separated by a comma; "Vrai" or "Faux" for a true or false.',
+                'example' => 'B (or A, C, D)',
+            ],
+            'duration' => [
+                'name' => 'Duree (s)',
+                'content' => 'From 5 to 120 seconds. Empty: 20 seconds.',
+                'example' => '30',
+            ],
+        ],
         'preview' => 'Preview',
         'confirm' => 'Add :count questions',
         'back' => 'Edit',
@@ -135,6 +209,7 @@ return [
         'hide_controls' => 'Hide controls',
         'show_controls' => 'Show controls',
         'fullscreen' => 'Full screen',
+        'game_mode' => 'Game mode',
         'shortcuts' => 'Space: next action. R: answer. T: draw. H: hide controls.',
         'waiting' => 'The game is about to start',
         'between' => 'Next question in a moment',
@@ -232,6 +307,64 @@ return [
             'not_confirmed' => 'This ticket is not valid for this event.',
             'ended' => 'The game is over.',
             'invalid_ticket' => 'This QR code is not a ticket for this event.',
+        ],
+    ],
+
+    'mode' => [
+        'title' => 'Game mode',
+        'description' => 'Only games ready to be hosted show here: nothing else from your space appears on screen.',
+        'tip' => 'Bookmark this page and open it before plugging in the projector: you land here directly, without going through the dashboard.',
+        'empty' => 'No game ready. Prepare the questions from the event\'s "Quiz game" page, then come back here.',
+        'questions' => '{1} 1 question|[2,*] :count questions',
+        'started' => 'Game in progress',
+        'host' => 'Host',
+        'resume' => 'Resume',
+        'exit' => 'Leave game mode',
+    ],
+
+    'guide' => [
+        'open' => 'How it works',
+        'title' => 'How the quiz game works',
+        'description' => 'A multiple choice quiz projected on the day of the event, played on the guests\' phones, with one prize per question.',
+        'prepare' => [
+            'title' => 'Before the event: prepare',
+            'step_1' => 'Import your questions with "Import questions" (pasted text or Excel file), or add them one by one with "Add a round" then "Add a question".',
+            'step_2' => 'Check the questions and their correct answers, and set the time to answer: for all questions or one round with "Question duration", or question by question. A question already played can no longer change.',
+            'step_3' => 'Keep "Only tickets scanned at the door can play" ticked if you scan tickets: nobody plays from a photo of the projected QR code.',
+            'step_4' => 'Rehearse with two phones on a test event.',
+        ],
+        'day' => [
+            'title' => 'On the day: host',
+            'step_1' => 'Before plugging in the projector, open "Game mode" (left menu, or your bookmark): only games ready to host show there, never amounts or registrations. Click "Host", then "Full screen".',
+            'step_2' => 'Guests join the game: they open their ticket and tap "Play the quiz game", or scan the projected QR code then the one on their printed ticket. Each person plays with their own ticket.',
+            'step_3' => 'For each question: start it, let the countdown finish (or close it), show the answer, then draw.',
+            'step_4' => 'The winner is drawn at random among the correct answers. If nobody is right, there is no winner. A guest can win several times.',
+            'step_5' => 'After the last question, click "End the game".',
+        ],
+        'commands' => [
+            'title' => 'Host controls',
+            'action' => 'To',
+            'button' => 'Button',
+            'key' => 'Key',
+            'open' => 'Show the next question',
+            'open_button' => 'Start the first question, Next question',
+            'close' => 'Stop the countdown early',
+            'close_button' => 'Close now',
+            'reveal' => 'Show the correct answer',
+            'reveal_button' => 'Show the answer',
+            'draw' => 'Draw the winner',
+            'draw_button' => 'Draw a winner',
+            'hide' => 'Hide or show the controls',
+            'hide_button' => 'Hide controls',
+            'space' => 'Space',
+            'space_or' => ':key or Space',
+            'note' => 'The Space key always does the next step. The answer only shows two seconds after the time is up, so the last answers can arrive.',
+        ],
+        'prizes' => [
+            'title' => 'After each draw: hand out the prizes',
+            'step_1' => 'Open "Winners": each question with its winner and table.',
+            'step_2' => 'Check the person\'s ticket, then click "Prize handed out".',
+            'step_3' => 'A guest changed phone (lost, flat battery)? "Players" tab, "Release" button: they join again from the other phone.',
         ],
     ],
 ];

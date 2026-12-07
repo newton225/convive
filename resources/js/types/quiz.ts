@@ -147,3 +147,12 @@ export type QuizRefusalReason =
     | 'not_confirmed'
     | 'ended'
     | 'invalid_ticket';
+
+// Un jeu pret dans le mode jeu : le minimum a projeter, jamais de montant ni d'invite.
+export type QuizModeGame = {
+    eventId: number;
+    name: string;
+    startsAt: string | null;
+    questionCount: number;
+    started: boolean;
+};

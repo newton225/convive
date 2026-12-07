@@ -3,6 +3,7 @@ import {
     Building2,
     CalendarDays,
     CreditCard,
+    Gamepad2,
     Layers,
     Landmark,
     LayoutGrid,
@@ -40,7 +41,12 @@ import { show as supportAccessShow } from '@/routes/tenants/support-access';
 import { edit as ticketTemplateEdit } from '@/routes/tenants/ticket-template';
 import { index as unitsIndex } from '@/routes/tenants/units';
 import { index as eventsIndex } from '@/routes/tenants/events';
-import { entryControl, edit as tenantEdit, treasury } from '@/routes/tenants';
+import {
+    entryControl,
+    quizMode,
+    edit as tenantEdit,
+    treasury,
+} from '@/routes/tenants';
 import { useTranslation } from '@/hooks/use-translation';
 import type { NavItem } from '@/types';
 
@@ -87,6 +93,11 @@ export function AppSidebar() {
                       href: entryControl(tenant.slug),
                       icon: ScanLine,
                       tourId: 'nav-entry-control',
+                  }),
+                  ...only(allowed(Permission.QuizHost), {
+                      title: t('navigation.game_mode'),
+                      href: quizMode(tenant.slug),
+                      icon: Gamepad2,
                   }),
               ]
             : []),

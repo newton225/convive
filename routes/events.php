@@ -10,6 +10,7 @@ use App\Http\Controllers\Events\PaymentProofController;
 use App\Http\Controllers\Events\QuizController;
 use App\Http\Controllers\Events\QuizHostController;
 use App\Http\Controllers\Events\QuizImportController;
+use App\Http\Controllers\Events\QuizModeController;
 use App\Http\Controllers\Events\QuizQuestionController;
 use App\Http\Controllers\Events\QuizRoundController;
 use App\Http\Controllers\Events\QuizWinnerController;
@@ -84,6 +85,7 @@ Route::prefix('{tenant}')
         // animation et gagnants.
         Route::get('events/{event}/quiz', [QuizController::class, 'show'])->name('tenants.events.quiz.show');
         Route::put('events/{event}/quiz/settings', [QuizController::class, 'settings'])->name('tenants.events.quiz.settings');
+        Route::put('events/{event}/quiz/durations', [QuizController::class, 'durations'])->name('tenants.events.quiz.durations');
         Route::post('events/{event}/quiz/rounds', [QuizRoundController::class, 'store'])->middleware('precognitive')->name('tenants.events.quiz.rounds.store');
         Route::put('events/{event}/quiz/rounds/order', [QuizRoundController::class, 'reorder'])->name('tenants.events.quiz.rounds.reorder');
         Route::put('events/{event}/quiz/rounds/{round}', [QuizRoundController::class, 'update'])->middleware('precognitive')->name('tenants.events.quiz.rounds.update');
@@ -120,6 +122,8 @@ Route::prefix('{tenant}')
         // Le controle a l'entree (README ecran 26), etape 7. `entry-control` est le raccourci du
         // menu : il ouvre le scan de l'evenement du jour, ou propose un choix s'il y en a plusieurs.
         Route::get('entry-control', EntryControlController::class)->name('tenants.entry-control');
+        // Le mode jeu (decision du 2026-12-07) : lancer l'animation devant la salle sans montrer le reste.
+        Route::get('game-mode', QuizModeController::class)->name('tenants.quiz-mode');
         // La tresorerie : les totaux de toute l'organisation (decision du 2026-10-16).
         Route::get('treasury', [TreasuryController::class, 'show'])->name('tenants.treasury');
         Route::get('treasury/export/pdf', [TreasuryController::class, 'exportPdf'])

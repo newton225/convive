@@ -28,6 +28,8 @@ void createInertiaApp({
             case name.startsWith('public/'):
             // L'ecran projete du jeu de questions occupe tout l'ecran de la salle : aucun menu.
             case name === 'events/quiz-host':
+            // Le mode jeu se projette aussi : rien du back-office a l'ecran (decision du 2026-12-07).
+            case name === 'quiz-mode':
                 return null;
             case name.startsWith('auth/'):
             // L'accueil des invitations sert aussi a un compte sans organisation : rien dans son

@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Eye, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
+import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizDrawReel } from '@/components/quiz/quiz-draw-reel';
 import {
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
+import { quizMode } from '@/routes/tenants';
 import {
     close,
     draw,
@@ -338,12 +340,16 @@ export default function QuizHost({
                         remaining={current.remaining}
                         processing={processing}
                         winnersUrl={winners(target).url}
+                        gameModeUrl={quizMode(tenant.slug).url}
                         onGesture={play}
                         onHide={() => setControlsVisible(false)}
                     />
-                    <p className="text-sm opacity-70">
-                        {t('quiz.host.shortcuts')}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-sm opacity-70">
+                            {t('quiz.host.shortcuts')}
+                        </p>
+                        <QuizGuideDialog variant="secondary" />
+                    </div>
                 </footer>
             ) : (
                 <Button

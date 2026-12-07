@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Presentation, Trophy } from 'lucide-react';
 import Heading from '@/components/heading';
+import { QuizDurationsForm } from '@/components/quiz/quiz-durations-form';
+import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizImportDialog } from '@/components/quiz/quiz-import-dialog';
 import { QuizRoundCard } from '@/components/quiz/quiz-round-card';
 import { QuizRoundNameForm } from '@/components/quiz/quiz-round-name-form';
@@ -50,6 +52,7 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
                         description={`${event.name} · ${t('quiz.description')}`}
                     />
                     <div className="flex flex-wrap gap-2">
+                        <QuizGuideDialog />
                         {canManage ? (
                             <QuizImportDialog
                                 tenantSlug={tenant.slug}
@@ -111,6 +114,14 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
                         </div>
                     </div>
                 </section>
+
+                {canManage && quiz.rounds.length > 0 ? (
+                    <QuizDurationsForm
+                        tenantSlug={tenant.slug}
+                        eventId={event.id}
+                        rounds={quiz.rounds}
+                    />
+                ) : null}
 
                 {quiz.rounds.length === 0 ? (
                     <p

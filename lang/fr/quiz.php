@@ -14,6 +14,7 @@ return [
         'question_saved' => 'Question enregistrée.',
         'question_deleted' => 'Question supprimée.',
         'imported' => ':count questions ajoutées.',
+        'durations_saved' => '{0} Aucune question à changer : elles sont toutes déjà jouées.|{1} Durée de 1 question mise à :seconds secondes.|[2,*] Durée de :count questions mise à :seconds secondes.',
         'handed_out' => 'Lot marqué comme remis.',
         'released' => 'Le billet peut rejoindre le jeu depuis un autre téléphone.',
     ],
@@ -29,6 +30,14 @@ return [
 
     'editor' => [
         'settings_title' => 'Qui peut jouer',
+        'durations' => [
+            'title' => 'Durée des questions',
+            'help' => 'Donne la même durée à plusieurs questions d\'un coup, importées ou non. Les questions déjà jouées gardent la leur. Pour une seule question, modifiez-la dans sa manche.',
+            'scope' => 'Questions concernées',
+            'all' => 'Toutes les manches',
+            'seconds' => 'Durée pour répondre (secondes)',
+            'apply' => 'Appliquer',
+        ],
         'requires_arrival' => 'Réserver le jeu aux billets passés à l\'entrée',
         'requires_arrival_help' => 'Empêche de jouer depuis une photo du QR code projeté. À désactiver seulement si les billets ne sont pas scannés à l\'entrée.',
         'add_round' => 'Ajouter une manche',
@@ -87,10 +96,75 @@ return [
         'tab_text' => 'Coller un texte',
         'tab_file' => 'Fichier Excel',
         'text_label' => 'Questions',
-        'text_help' => 'Un titre de manche sur sa ligne, des questions numérotées « 1. », des propositions « A. » à « D. » ou « Vrai » et « Faux », et une étoile * à la fin de chaque bonne réponse.',
         'file_label' => 'Fichier Excel (.xlsx)',
-        'file_help' => 'Une ligne par question, aux colonnes du modèle.',
         'template' => 'Télécharger le modèle',
+        'format_title' => 'Format attendu',
+        'text_rules' => [
+            'round' => 'Le titre d\'une manche se met seul sur sa ligne, avant ses questions. Sans titre, les questions vont dans « Manche 1 ».',
+            'question' => 'Chaque question commence par son numéro : « 1. » ou « 1) ».',
+            'options' => 'Les propositions suivent, une par ligne, de « A. » à « D. » (2 à 4 propositions).',
+            'true_false' => 'Pour un vrai ou faux, écrivez seulement « Vrai » et « Faux », chacun sur sa ligne.',
+            'star' => 'Collez une étoile * à la fin de chaque bonne réponse, et nulle part ailleurs.',
+            'types' => 'Le type se déduit seul : une étoile donne un choix unique, plusieurs étoiles un choix multiple (il faut toutes les cocher pour gagner), « Vrai » et « Faux » un vrai ou faux.',
+            'duration' => 'Chaque question dure 20 secondes. Après l\'import, la durée se change pour toutes les questions ou une manche (« Durée des questions »), ou question par question (5 à 120 secondes).',
+            'duplicates' => 'Une question déjà dans le jeu est refusée.',
+        ],
+        'example_title' => 'Exemple',
+        'example_text' => 'Culture générale
+1. Quelle est la capitale politique de la Côte d\'Ivoire ?
+A. Abidjan
+B. Yamoussoukro*
+C. Bouaké
+D. San-Pédro
+
+2. Lesquels de ces pays sont en Afrique de l\'Ouest ?
+A. Ghana*
+B. Kenya
+C. Sénégal*
+D. Mali*
+
+3. Le fleuve Niger traverse le Mali.
+Vrai*
+Faux',
+        'use_example' => 'Insérer cet exemple',
+        'file_intro' => 'Téléchargez le modèle, remplissez une ligne par question sans changer la première ligne, puis déposez le fichier.',
+        'file_columns' => [
+            'column' => 'Colonne',
+            'content' => 'Ce qu\'elle contient',
+            'example' => 'Exemple',
+        ],
+        'file_rows' => [
+            'round' => [
+                'name' => 'Manche',
+                'content' => 'Le nom de la manche. Vide : « Manche 1 ».',
+                'example' => 'Culture générale',
+            ],
+            'question' => [
+                'name' => 'Question',
+                'content' => 'L\'énoncé.',
+                'example' => 'Quelle est la capitale politique de la Côte d\'Ivoire ?',
+            ],
+            'type' => [
+                'name' => 'Type',
+                'content' => '« choix unique », « choix multiple » ou « vrai ou faux ».',
+                'example' => 'choix unique',
+            ],
+            'options' => [
+                'name' => 'A, B, C, D',
+                'content' => 'Les propositions, deux au moins. Laissez-les vides pour un vrai ou faux.',
+                'example' => 'Abidjan, Yamoussoukro, Bouaké, San-Pédro',
+            ],
+            'answers' => [
+                'name' => 'Bonnes reponses',
+                'content' => 'La ou les lettres justes, séparées par une virgule ; « Vrai » ou « Faux » pour un vrai ou faux.',
+                'example' => 'B (ou A, C, D)',
+            ],
+            'duration' => [
+                'name' => 'Duree (s)',
+                'content' => 'De 5 à 120 secondes. Vide : 20 secondes.',
+                'example' => '30',
+            ],
+        ],
         'preview' => 'Voir l\'aperçu',
         'confirm' => 'Ajouter :count questions',
         'back' => 'Modifier',
@@ -135,6 +209,7 @@ return [
         'hide_controls' => 'Masquer les commandes',
         'show_controls' => 'Afficher les commandes',
         'fullscreen' => 'Plein écran',
+        'game_mode' => 'Mode jeu',
         'shortcuts' => 'Espace : action suivante. R : réponse. T : tirage. H : masquer les commandes.',
         'waiting' => 'La partie va commencer',
         'between' => 'Prochaine question dans un instant',
@@ -232,6 +307,64 @@ return [
             'not_confirmed' => 'Ce billet n\'est pas valide pour cet événement.',
             'ended' => 'Le jeu est terminé.',
             'invalid_ticket' => 'Ce QR code n\'est pas un billet de cet événement.',
+        ],
+    ],
+
+    'mode' => [
+        'title' => 'Mode jeu',
+        'description' => 'Seuls les jeux prêts à être animés s\'affichent ici : rien d\'autre de votre espace n\'apparaît à l\'écran.',
+        'tip' => 'Ajoutez cette page à vos favoris et ouvrez-la avant de brancher le projecteur : vous arrivez directement ici, sans passer par le tableau de bord.',
+        'empty' => 'Aucun jeu prêt. Préparez les questions depuis la page « Jeu de questions » de l\'événement, puis revenez ici.',
+        'questions' => '{1} 1 question|[2,*] :count questions',
+        'started' => 'Partie en cours',
+        'host' => 'Animer',
+        'resume' => 'Reprendre',
+        'exit' => 'Quitter le mode jeu',
+    ],
+
+    'guide' => [
+        'open' => 'Mode d\'emploi',
+        'title' => 'Mode d\'emploi du jeu de questions',
+        'description' => 'Un QCM projeté le jour de l\'événement, joué sur les téléphones des invités, avec un lot par question.',
+        'prepare' => [
+            'title' => 'Avant l\'événement : préparer',
+            'step_1' => 'Importez vos questions avec « Importer des questions » (texte collé ou fichier Excel), ou ajoutez-les une à une avec « Ajouter une manche » puis « Ajouter une question ».',
+            'step_2' => 'Relisez les questions et leurs bonnes réponses, et réglez le temps de réponse : pour toutes les questions ou une manche avec « Durée des questions », ou question par question. Une question déjà jouée ne se modifie plus.',
+            'step_3' => 'Laissez « Réserver le jeu aux billets passés à l\'entrée » coché si vous scannez les billets : personne ne joue depuis une photo du QR code projeté.',
+            'step_4' => 'Faites une répétition avec deux téléphones sur un événement d\'essai.',
+        ],
+        'day' => [
+            'title' => 'Le jour J : animer',
+            'step_1' => 'Avant de brancher le projecteur, ouvrez « Mode jeu » (menu de gauche, ou votre favori) : seuls les jeux prêts s\'y affichent, jamais les montants ni les inscrits. Cliquez sur « Animer », puis sur « Plein écran ».',
+            'step_2' => 'Les invités rejoignent la partie : ils ouvrent leur billet et touchent « Jouer au jeu de questions », ou scannent le QR code projeté puis celui de leur billet imprimé. Chaque personne joue avec son propre billet.',
+            'step_3' => 'Pour chaque question : lancez-la, laissez finir le compte à rebours (ou closez-la), affichez la réponse, puis tirez au sort.',
+            'step_4' => 'Le gagnant est tiré au hasard parmi les bonnes réponses. Si personne n\'a trouvé, il n\'y a pas de gagnant. Un invité peut gagner plusieurs fois.',
+            'step_5' => 'Après la dernière question, cliquez sur « Terminer le jeu ».',
+        ],
+        'commands' => [
+            'title' => 'Commandes de l\'animateur',
+            'action' => 'Pour',
+            'button' => 'Bouton',
+            'key' => 'Touche',
+            'open' => 'Afficher la question suivante',
+            'open_button' => 'Lancer la première question, Question suivante',
+            'close' => 'Arrêter le compte à rebours avant la fin',
+            'close_button' => 'Clore maintenant',
+            'reveal' => 'Montrer la bonne réponse',
+            'reveal_button' => 'Afficher la réponse',
+            'draw' => 'Tirer le gagnant',
+            'draw_button' => 'Tirer au sort',
+            'hide' => 'Masquer ou afficher les commandes',
+            'hide_button' => 'Masquer les commandes',
+            'space' => 'Espace',
+            'space_or' => ':key ou Espace',
+            'note' => 'La touche Espace fait toujours l\'étape suivante. La réponse ne s\'affiche que deux secondes après la fin du temps, le temps que les dernières réponses arrivent.',
+        ],
+        'prizes' => [
+            'title' => 'Après chaque tirage : remettre les lots',
+            'step_1' => 'Ouvrez « Gagnants » : chaque question avec son gagnant et sa table.',
+            'step_2' => 'Vérifiez le billet de la personne, puis cliquez sur « Lot remis ».',
+            'step_3' => 'Un invité a changé de téléphone (perdu, batterie vide) ? Onglet « Joueurs », bouton « Libérer » : il rejoint la partie depuis l\'autre téléphone.',
         ],
     ],
 ];

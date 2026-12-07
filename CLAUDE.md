@@ -969,6 +969,14 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   le meme wifi) et chacune a son limiteur, jamais sur l'adresse seule.
 - L'ecran projete (`events/quiz-host`) est aux couleurs de l'organisation et sans menu : exception voulue au
   back-office neutre, c'est ce que voit la salle.
+- **Mode jeu** (`tenants.quiz-mode`, `/{organisation}/game-mode`, decision du 2026-12-07) : page sans menu, lien
+  « Mode jeu » du menu pour `quiz.host`, qui ne liste que les jeux prets (nom, date, nombre de questions) ; l'ecran
+  d'animation y ramene. L'animateur projette son ecran : rien du back-office (montants, inscrits, preuves) ne doit
+  y apparaitre. Une page ajoutee au parcours de l'animateur suit la meme regle.
+- **Duree** : par question, ou en une fois pour tout le jeu ou une manche (`SetQuizDurations`, decision du
+  2026-12-07) ; une question deja jouee garde la sienne.
+- **Langue des questions** : celle de la saisie, jamais traduite (decision du 2026-12-07). L'exemple de l'import est
+  le meme dans les deux langues.
 
 ### Entree sans scan
 

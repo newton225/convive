@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Events;
 
+use App\Actions\Quiz\SetQuizDurations;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Quiz\UpdateQuizDurationsRequest;
 use App\Http\Requests\Quiz\UpdateQuizSettingsRequest;
 use App\Models\Event;
 use App\Models\Quiz;
@@ -45,6 +47,20 @@ class QuizController extends Controller
         Quiz::forEvent($event)->update(['requires_arrival' => $request->boolean('requires_arrival')]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.settings_saved')]);
+
+        return back();
+    }
+
+    /**
+     * Give the same duration to every question not played yet, of the whole quiz or of one round.
+     */
+    public function durations(UpdateQuizDurationsRequest $request, Tenant $tenant, Event $event, SetQuizDurations $durations): RedirectResponse
+    {
+        $seconds = (int) $request->validated('duration_seconds');
+        $roundId = $request->validated('quiz_round_id');
+        $count = $durations->handle(Quiz::forEvent($event), $seconds, $roundId === null ? null : (int) $roundId);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('quiz.flash.durations_saved', $count, ['count' => $count, 'seconds' => $seconds])]);
 
         return back();
     }

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     EyeOff,
+    Gamepad2,
     Maximize,
     SkipForward,
     Trophy,
@@ -22,6 +23,7 @@ type Props = {
     remaining: number;
     processing: boolean;
     winnersUrl: string;
+    gameModeUrl: string;
     onGesture: (gesture: QuizHostGesture) => void;
     onHide: () => void;
 };
@@ -36,6 +38,7 @@ export function QuizHostControls({
     remaining,
     processing,
     winnersUrl,
+    gameModeUrl,
     onGesture,
     onHide,
 }: Props) {
@@ -96,6 +99,12 @@ export function QuizHostControls({
             ) : null}
 
             <div className="ml-auto flex flex-wrap gap-2">
+                <Button variant="secondary" asChild>
+                    <Link href={gameModeUrl} data-test="quiz-game-mode-link">
+                        <Gamepad2 aria-hidden="true" />
+                        {t('quiz.host.game_mode')}
+                    </Link>
+                </Button>
                 <Button variant="secondary" asChild>
                     <Link href={winnersUrl} data-test="quiz-winners-link">
                         <Trophy aria-hidden="true" />
