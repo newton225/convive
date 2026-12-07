@@ -533,6 +533,11 @@ return [
                 'ok' => 'Elle répond.',
                 'failed' => 'Elle ne répond pas.',
             ],
+            'reverb' => [
+                'label' => 'Temps réel du jeu de questions',
+                'ok' => 'Il répond.',
+                'failed' => 'Il ne répond pas : l’écran projeté et les téléphones ne suivent plus la partie. Vérifiez que le service Reverb tourne sur le serveur.',
+            ],
             'redis' => [
                 'label' => 'Redis (file et cache)',
                 'ok' => 'Il répond.',

@@ -66,6 +66,9 @@ enum TenantPermission: string
 
     case AuditView = 'audit.view';
 
+    case QuizManage = 'quiz.manage';
+    case QuizHost = 'quiz.host';
+
     /**
      * Get what an open support access lets a member of the Convive team do (README section 3) :
      * consulter, jamais agir. Ni export, ni comptes de versement, ni reglages : lire le contenu
@@ -124,6 +127,8 @@ enum TenantPermission: string
             self::BillingView, self::BillingManage => TenantPermissionDomain::Billing,
 
             self::AuditView => TenantPermissionDomain::Audit,
+
+            self::QuizManage, self::QuizHost => TenantPermissionDomain::Quiz,
         };
     }
 

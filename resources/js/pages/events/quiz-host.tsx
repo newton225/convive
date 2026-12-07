@@ -1,0 +1,362 @@
+import { Head, router } from '@inertiajs/react';
+import { Eye, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BrandColorStyle } from '@/components/brand-color-style';
+import { QuizCountdown } from '@/components/quiz/quiz-countdown';
+import { QuizDrawReel } from '@/components/quiz/quiz-draw-reel';
+import {
+    QuizHostControls,
+    type QuizHostGesture,
+} from '@/components/quiz/quiz-host-controls';
+import { Button } from '@/components/ui/button';
+import { useQuizChannel } from '@/hooks/use-quiz-channel';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
+import {
+    close,
+    draw,
+    end,
+    openNext,
+    reveal,
+    winners,
+} from '@/routes/tenants/events/quiz';
+import type { QuizChannel, QuizState } from '@/types';
+
+type Props = {
+    tenant: { slug: string; displayName: string };
+    event: {
+        id: number;
+        name: string;
+        colors: { primary: string; secondary: string };
+    };
+    logoUrl: string | null;
+    channel: QuizChannel;
+    state: QuizState;
+    joinUrl: string | null;
+    joinQr: string | null;
+};
+
+type Live = { state: QuizState; receivedAt: number };
+
+const gestures = { openNext, close, reveal, draw, end };
+
+/**
+ * L'ecran projete du jeu de questions (spec, « Animation »), aux couleurs de l'organisation : c'est
+ * ce que voit la salle. L'animateur le pilote depuis la barre de commandes ou au clavier (espace :
+ * geste suivant, R : reponse, T : tirage, H : masquer la barre). Recharge en pleine partie, il
+ * reprend la phase et la question courantes depuis le serveur.
+ */
+export default function QuizHost({
+    tenant,
+    event,
+    logoUrl,
+    channel,
+    state,
+    joinUrl,
+    joinQr,
+}: Props) {
+    const { t } = useTranslation();
+    const target: [string, number] = [tenant.slug, event.id];
+    const [live, setLive] = useState<Live>(() => ({
+        state,
+        receivedAt: Date.now(),
+    }));
+    const [answerCount, setAnswerCount] = useState(state.answerCount);
+    const [controlsVisible, setControlsVisible] = useState(true);
+    const [processing, setProcessing] = useState(false);
+
+    useEffect(() => {
+        setLive({ state, receivedAt: Date.now() });
+        setAnswerCount(state.answerCount);
+    }, [state]);
+
+    const { connected } = useQuizChannel(channel.name, {
+        onState: (next) => {
+            setLive({ state: next, receivedAt: Date.now() });
+            setAnswerCount(next.answerCount);
+        },
+        onAnswers: (questionId, count) => {
+            if (questionId === live.state.question?.id) {
+                setAnswerCount(count);
+            }
+        },
+        onConnected: () => router.reload({ only: ['state'] }),
+    });
+
+    const current = live.state;
+    const question = current.question;
+
+    const play = useCallback(
+        (gesture: QuizHostGesture) => {
+            router.post(
+                gestures[gesture](target).url,
+                {},
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['state'],
+                    onStart: () => setProcessing(true),
+                    onFinish: () => setProcessing(false),
+                },
+            );
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tenant.slug, event.id],
+    );
+
+    useEffect(() => {
+        const onKey = (keyEvent: KeyboardEvent) => {
+            const element = keyEvent.target;
+
+            if (
+                processing ||
+                (element instanceof HTMLElement &&
+                    (element.isContentEditable ||
+                        ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(
+                            element.tagName,
+                        ))) ||
+                document.querySelector('[role="dialog"]')
+            ) {
+                return;
+            }
+
+            const key = keyEvent.key.toLowerCase();
+            const next: Partial<Record<QuizState['phase'], QuizHostGesture>> = {
+                idle: 'openNext',
+                open: 'close',
+                closed: 'reveal',
+                revealed: 'draw',
+                drawn: 'openNext',
+            };
+
+            if (key === ' ') {
+                const gesture = next[current.phase];
+
+                if (
+                    gesture &&
+                    !(gesture === 'openNext' && current.remaining === 0)
+                ) {
+                    keyEvent.preventDefault();
+                    play(gesture);
+                }
+            } else if (key === 'r') {
+                play('reveal');
+            } else if (key === 't') {
+                play('draw');
+            } else if (key === 'h') {
+                setControlsVisible((visible) => !visible);
+            }
+        };
+
+        window.addEventListener('keydown', onKey);
+
+        return () => window.removeEventListener('keydown', onKey);
+    }, [current.phase, current.remaining, play, processing]);
+
+    const revealed = current.correctOptionIds !== null;
+
+    return (
+        <div
+            className="flex min-h-screen flex-col bg-[var(--brand-primary)] p-8 text-white"
+            data-test="quiz-host"
+        >
+            <BrandColorStyle colors={event.colors} />
+            <Head title={t('quiz.host.title')} />
+
+            <header className="flex items-center gap-4">
+                {logoUrl ? (
+                    <img
+                        src={logoUrl}
+                        alt={tenant.displayName}
+                        className="h-14 rounded bg-white/90 object-contain p-1"
+                    />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-2xl font-semibold">
+                        {event.name}
+                    </p>
+                    {question ? (
+                        <p className="text-lg opacity-80">
+                            {t('quiz.host.round', {
+                                position: question.roundPosition,
+                                name: question.roundName,
+                            })}
+                            {' · '}
+                            {t('quiz.host.question', {
+                                position: question.position,
+                                total: question.total,
+                            })}
+                        </p>
+                    ) : null}
+                </div>
+                {!connected ? (
+                    <p
+                        className="flex items-center gap-2 rounded bg-black/40 px-3 py-2"
+                        data-test="quiz-host-offline"
+                    >
+                        <WifiOff className="size-5" aria-hidden="true" />
+                        {t('quiz.host.connection_lost')}
+                    </p>
+                ) : null}
+                {joinQr &&
+                current.phase !== 'idle' &&
+                current.phase !== 'ended' ? (
+                    <img
+                        src={joinQr}
+                        alt={t('quiz.host.scan_to_play')}
+                        className="size-28 rounded bg-white p-1"
+                    />
+                ) : null}
+            </header>
+
+            <main className="flex flex-1 flex-col items-center justify-center gap-10 py-8">
+                {current.phase === 'ended' ? (
+                    <p
+                        className="text-6xl font-semibold"
+                        data-test="quiz-host-ended"
+                    >
+                        {t('quiz.host.ended')}
+                    </p>
+                ) : current.phase === 'idle' || question === null ? (
+                    <div
+                        className="flex flex-col items-center gap-6 text-center"
+                        data-test="quiz-host-waiting"
+                    >
+                        <p className="text-5xl font-semibold">
+                            {t('quiz.host.waiting')}
+                        </p>
+                        {joinQr ? (
+                            <>
+                                <img
+                                    src={joinQr}
+                                    alt={t('quiz.host.scan_to_play')}
+                                    className="size-72 rounded-lg bg-white p-2"
+                                />
+                                <p className="text-3xl font-semibold">
+                                    {t('quiz.host.scan_to_play')}
+                                </p>
+                                <p className="max-w-2xl text-xl opacity-90">
+                                    {t('quiz.host.scan_help')}
+                                </p>
+                                {joinUrl ? (
+                                    <p className="text-lg opacity-70">
+                                        {joinUrl}
+                                    </p>
+                                ) : null}
+                            </>
+                        ) : null}
+                    </div>
+                ) : (
+                    <>
+                        <h1
+                            className="max-w-5xl text-center text-5xl leading-tight font-semibold"
+                            data-test="quiz-host-prompt"
+                        >
+                            {question.prompt}
+                        </h1>
+
+                        {current.phase === 'drawn' ? (
+                            <QuizDrawReel
+                                winner={current.winner}
+                                drawKey={question.id}
+                            />
+                        ) : (
+                            <>
+                                <div className="grid w-full max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4">
+                                    {question.options.map((option) => {
+                                        const isCorrect =
+                                            revealed &&
+                                            (
+                                                current.correctOptionIds ?? []
+                                            ).includes(option.id);
+
+                                        return (
+                                            <div
+                                                key={option.id}
+                                                className={cn(
+                                                    'flex items-center gap-4 rounded-xl px-6 py-5 text-3xl transition-opacity duration-300',
+                                                    isCorrect
+                                                        ? 'bg-white text-[var(--brand-primary)]'
+                                                        : 'bg-white/15',
+                                                    revealed &&
+                                                        !isCorrect &&
+                                                        'opacity-40',
+                                                )}
+                                                data-test={`quiz-host-option-${option.label}`}
+                                                data-correct={
+                                                    isCorrect
+                                                        ? 'true'
+                                                        : undefined
+                                                }
+                                            >
+                                                <span className="font-semibold">
+                                                    {option.label.slice(0, 1)}
+                                                </span>
+                                                <span>{option.text}</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="w-full max-w-md">
+                                    {current.phase === 'open' &&
+                                    question.closesAt ? (
+                                        <QuizCountdown
+                                            closesAt={question.closesAt}
+                                            openedSeconds={
+                                                question.durationSeconds
+                                            }
+                                            serverNow={current.serverNow}
+                                            receivedAt={live.receivedAt}
+                                            size="screen"
+                                        />
+                                    ) : null}
+                                    <p
+                                        className="mt-4 text-center text-2xl"
+                                        data-test="quiz-host-count"
+                                    >
+                                        {revealed
+                                            ? t('quiz.host.correct_count', {
+                                                  count:
+                                                      current.correctCount ?? 0,
+                                              })
+                                            : t('quiz.host.answers_count', {
+                                                  count: answerCount,
+                                              })}
+                                    </p>
+                                </div>
+                            </>
+                        )}
+                    </>
+                )}
+            </main>
+
+            {controlsVisible ? (
+                <footer className="space-y-2">
+                    <QuizHostControls
+                        phase={current.phase}
+                        remaining={current.remaining}
+                        processing={processing}
+                        winnersUrl={winners(target).url}
+                        onGesture={play}
+                        onHide={() => setControlsVisible(false)}
+                    />
+                    <p className="text-sm opacity-70">
+                        {t('quiz.host.shortcuts')}
+                    </p>
+                </footer>
+            ) : (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="fixed right-4 bottom-4 text-white/40 hover:text-white"
+                    aria-label={t('quiz.host.show_controls')}
+                    onClick={() => setControlsVisible(true)}
+                    data-test="quiz-show-controls"
+                >
+                    <Eye aria-hidden="true" />
+                </Button>
+            )}
+        </div>
+    );
+}

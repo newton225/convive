@@ -7,6 +7,12 @@ use App\Http\Controllers\Events\EventSettingsController;
 use App\Http\Controllers\Events\EventTicketTemplateController;
 use App\Http\Controllers\Events\GuestClaimController;
 use App\Http\Controllers\Events\PaymentProofController;
+use App\Http\Controllers\Events\QuizController;
+use App\Http\Controllers\Events\QuizHostController;
+use App\Http\Controllers\Events\QuizImportController;
+use App\Http\Controllers\Events\QuizQuestionController;
+use App\Http\Controllers\Events\QuizRoundController;
+use App\Http\Controllers\Events\QuizWinnerController;
 use App\Http\Controllers\Events\ReconciliationController;
 use App\Http\Controllers\Events\RegistrationCardController;
 use App\Http\Controllers\Events\RegistrationController;
@@ -72,6 +78,31 @@ Route::prefix('{tenant}')
         Route::get('events/{event}/proofs', [PaymentProofController::class, 'index'])->name('tenants.events.proofs.index');
         Route::get('events/{event}/claims', [GuestClaimController::class, 'index'])->name('tenants.events.claims.index');
         Route::post('events/{event}/claims/{claim}/resolve', [GuestClaimController::class, 'resolve'])->name('tenants.events.claims.resolve');
+
+        // Le jeu de questions projete pendant l'evenement (decision du 2026-12-06,
+        // docs/superpowers/specs/2026-12-06-jeu-questions-design.md) : preparation, importation,
+        // animation et gagnants.
+        Route::get('events/{event}/quiz', [QuizController::class, 'show'])->name('tenants.events.quiz.show');
+        Route::put('events/{event}/quiz/settings', [QuizController::class, 'settings'])->name('tenants.events.quiz.settings');
+        Route::post('events/{event}/quiz/rounds', [QuizRoundController::class, 'store'])->middleware('precognitive')->name('tenants.events.quiz.rounds.store');
+        Route::put('events/{event}/quiz/rounds/order', [QuizRoundController::class, 'reorder'])->name('tenants.events.quiz.rounds.reorder');
+        Route::put('events/{event}/quiz/rounds/{round}', [QuizRoundController::class, 'update'])->middleware('precognitive')->name('tenants.events.quiz.rounds.update');
+        Route::delete('events/{event}/quiz/rounds/{round}', [QuizRoundController::class, 'destroy'])->name('tenants.events.quiz.rounds.destroy');
+        Route::post('events/{event}/quiz/rounds/{round}/questions', [QuizQuestionController::class, 'store'])->middleware('precognitive')->name('tenants.events.quiz.questions.store');
+        Route::put('events/{event}/quiz/questions/{question}', [QuizQuestionController::class, 'update'])->middleware('precognitive')->name('tenants.events.quiz.questions.update');
+        Route::delete('events/{event}/quiz/questions/{question}', [QuizQuestionController::class, 'destroy'])->name('tenants.events.quiz.questions.destroy');
+        Route::post('events/{event}/quiz/import/preview', [QuizImportController::class, 'preview'])->middleware('throttle:exports')->name('tenants.events.quiz.import.preview');
+        Route::post('events/{event}/quiz/import', [QuizImportController::class, 'confirm'])->middleware('throttle:exports')->name('tenants.events.quiz.import.confirm');
+        Route::get('events/{event}/quiz/import/template', [QuizImportController::class, 'template'])->middleware('throttle:exports')->name('tenants.events.quiz.import.template');
+        Route::get('events/{event}/quiz/host', [QuizHostController::class, 'show'])->name('tenants.events.quiz.host');
+        Route::post('events/{event}/quiz/open-next', [QuizHostController::class, 'openNext'])->name('tenants.events.quiz.open-next');
+        Route::post('events/{event}/quiz/close', [QuizHostController::class, 'close'])->name('tenants.events.quiz.close');
+        Route::post('events/{event}/quiz/reveal', [QuizHostController::class, 'reveal'])->name('tenants.events.quiz.reveal');
+        Route::post('events/{event}/quiz/draw', [QuizHostController::class, 'draw'])->name('tenants.events.quiz.draw');
+        Route::post('events/{event}/quiz/end', [QuizHostController::class, 'end'])->name('tenants.events.quiz.end');
+        Route::get('events/{event}/quiz/winners', [QuizWinnerController::class, 'index'])->name('tenants.events.quiz.winners');
+        Route::post('events/{event}/quiz/draws/{draw}/handed-out', [QuizWinnerController::class, 'markHandedOut'])->name('tenants.events.quiz.draws.handed-out');
+        Route::post('events/{event}/quiz/players/{player}/release', [QuizWinnerController::class, 'release'])->name('tenants.events.quiz.players.release');
         Route::get('events/{event}/proofs/{proof}/receipt', [PaymentProofController::class, 'receipt'])->name('tenants.events.proofs.receipt');
         Route::post('events/{event}/proofs/{proof}/approve', [PaymentProofController::class, 'approve'])->name('tenants.events.proofs.approve');
         Route::post('events/{event}/proofs/{proof}/reject', [PaymentProofController::class, 'reject'])->name('tenants.events.proofs.reject');

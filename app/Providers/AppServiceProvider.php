@@ -23,6 +23,7 @@ use App\Support\EventReport;
 use App\Support\LogWhatsAppSender;
 use App\Support\PasswordPolicy;
 use App\Support\PhoneNumber;
+use App\Support\Quiz\QuizDeviceCookie;
 use App\Support\Search\UnaccentedSearch;
 use App\Support\Sms\LogSmsSender;
 use App\Support\Sms\OrangeSmsSender;
@@ -333,6 +334,14 @@ class AppServiceProvider extends ServiceProvider
         // serveur toutes les trois secondes, soit vingt fois par minute. Le limiteur `resume`, a dix
         // par heure, la bloquait au bout d'une demi-minute. Cette route ne fait que lire un etat
         // (message recu ou non) : une marge au-dessus du rythme normal suffit.
+        // Le jeu de questions (decision du 2026-12-06) : toute une salle derriere le meme wifi, donc
+        // jamais une cle sur l'adresse seule. Le telephone se reconnait a son cookie d'appareil, le
+        // billet a son identifiant ; un visiteur sans l'un ni l'autre a la limite du lien public.
+        RateLimiter::for('quiz-join', fn ($request) => Limit::perMinute(10)
+            ->by('quiz-join|'.(string) ($request->input('ticket') ?? hash('sha256', (string) $request->input('qr'))).'|'.$request->ip()));
+        RateLimiter::for('quiz-state', fn ($request) => self::quizDeviceLimit($request, 60, 'quiz-state'));
+        RateLimiter::for('quiz-answer', fn ($request) => self::quizDeviceLimit($request, 30, 'quiz-answer'));
+
         RateLimiter::for('verification-poll', fn ($request) => Limit::perMinute(30)
             ->by((string) $request->route('resume').'|'.$request->ip()));
 
@@ -386,5 +395,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('console.access', fn (User $user) => ConsoleAccess::profileOf($user) !== null);
         Gate::define('console.area', fn (User $user, string $area) => ($zone = ConsoleArea::tryFrom($area)) !== null
             && ConsoleAccess::allows($user, $zone));
+    }
+
+    /**
+     * Limit a game request by the phone's device cookie, or by the address with the public link's
+     * allowance when the phone does not play yet.
+     */
+    private static function quizDeviceLimit(Request $request, int $perMinute, string $name): Limit
+    {
+        $device = $request->cookie(QuizDeviceCookie::Name);
+
+        return is_string($device) && $device !== ''
+            ? Limit::perMinute($perMinute)->by("{$name}|device|".hash('sha256', $device))
+            : Limit::perMinute(120)->by("{$name}|ip|".$request->ip());
     }
 }

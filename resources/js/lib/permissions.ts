@@ -41,6 +41,8 @@ export const Permission = {
     BillingView: 'billing.view',
     BillingManage: 'billing.manage',
     AuditView: 'audit.view',
+    QuizManage: 'quiz.manage',
+    QuizHost: 'quiz.host',
 } as const;
 
 export type PermissionValue = (typeof Permission)[keyof typeof Permission];

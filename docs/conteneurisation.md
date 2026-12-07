@@ -15,6 +15,7 @@ serveur physique**, hors des conteneurs.
 | `queue` | `queue:work` : cartes, rappels, alertes |
 | `scheduler` | `schedule:work` : expirations, rappels, alertes de fin, sauvegardes, contrôles |
 | `redis` | cache à étiquettes et files, mot de passe, jamais exposé hors du réseau Docker |
+| `reverb` | temps réel du jeu de questions (WebSocket, Laravel Reverb). Publie `127.0.0.1:8081` |
 | `migrate` | une fois par livraison : `migrate`, `tenants:migrate`, `tenants:sync-permissions`, `convive:release`, `queue:restart` (profil `deploy`) |
 
 Les trois rôles de l'application (`app`, `queue`, `scheduler`) utilisent **la même image** et le **même
@@ -37,6 +38,51 @@ exists »).
 Le serveur de tête de l'hôte (nginx, Caddy ou Traefik) reçoit `*.domaine` en HTTPS avec le certificat
 générique et transmet à `127.0.0.1:8080`. Ses adresses vont dans `TRUSTED_PROXIES`. Il doit transmettre
 `Host`, `X-Forwarded-For` et `X-Forwarded-Proto`.
+
+## Le temps réel du jeu de questions (Reverb)
+
+Le jeu de questions projeté (décision du 2026-12-06) pousse chaque question aux téléphones par WebSocket.
+Le service `reverb` écoute dans le réseau des conteneurs sur `reverb:8080` ; l'hôte le publie sur
+`127.0.0.1:8081`.
+
+Réglages de `.env.production` :
+
+```
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=...          # tirés au hasard, jamais dans le dépôt
+REVERB_APP_KEY=...
+REVERB_APP_SECRET=...
+# L'application publie ses événements au conteneur, sans passer par Internet.
+REVERB_HOST=reverb
+REVERB_PORT=8080
+REVERB_SCHEME=http
+# Ce que le navigateur joint : le domaine de l'application, en HTTPS. Compilé dans le front,
+# donc à régler AVANT `build app web`.
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST=app.devultraapp.com
+VITE_REVERB_PORT=443
+VITE_REVERB_SCHEME=https
+```
+
+Sur le serveur de tête de l'hôte, dans le bloc `server` du domaine de l'application, relayer le WebSocket
+(les pages publiques des organisations, sur leurs sous-domaines, s'y connectent aussi : la CSP l'autorise
+d'après `VITE_REVERB_HOST`) :
+
+```nginx
+location ~ ^/(app|apps)/ {
+    proxy_pass http://127.0.0.1:8081;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 120s;
+}
+```
+
+Contrôle : l'écran de santé technique de la console affiche « Temps réel du jeu de questions ». Le jour
+de l'événement, ouvrir l'écran d'animation une heure avant et vérifier qu'un téléphone suit la partie.
 
 ## Joindre PostgreSQL sur l'hôte
 

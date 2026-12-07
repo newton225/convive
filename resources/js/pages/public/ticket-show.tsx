@@ -1,10 +1,12 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { Gamepad2 } from 'lucide-react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { OfflineBanner } from '@/components/offline-banner';
 import { DirectionsLink } from '@/components/public/directions-link';
 import { PreviewBanner } from '@/components/public/preview-banner';
 import { TicketPdfDownload } from '@/components/public/ticket-pdf-download';
 import { BrandedTicket } from '@/components/ticket-template/branded-ticket';
+import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatDateTime } from '@/lib/format-date';
 import type {
@@ -30,6 +32,8 @@ type Props = {
     design: TicketDesign;
     // L'organisation regarde le billet avant de l'envoyer : un bandeau le dit.
     preview: boolean;
+    // Le jeu de questions de l'evenement, quand il en a un en cours ou a venir.
+    quizUrl: string | null;
 };
 
 /**
@@ -44,6 +48,7 @@ export default function PublicTicketShow({
     ticketEvent,
     design,
     preview,
+    quizUrl,
 }: Props) {
     const { t, locale } = useTranslation();
     const title = t('guest.ticket.single_title', { name: ticket.name });
@@ -94,6 +99,20 @@ export default function PublicTicketShow({
                         {t('guest.ticket.single_notice')}
                     </p>
                 </section>
+
+                {quizUrl && !preview ? (
+                    <Button
+                        asChild
+                        size="lg"
+                        className="h-12 w-full"
+                        data-test="ticket-play-quiz"
+                    >
+                        <Link href={quizUrl}>
+                            <Gamepad2 aria-hidden="true" />
+                            {t('quiz.guest.play')}
+                        </Link>
+                    </Button>
+                ) : null}
 
                 {ticket.pdfUrl ? (
                     <TicketPdfDownload url={ticket.pdfUrl} preview={preview} />

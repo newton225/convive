@@ -97,6 +97,8 @@ class SetSecurityHeaders
             ? "{$videoEndpoint['scheme']}://{$videoEndpoint['host']}"
             : '';
 
+        $realtime = self::realtimeOrigin();
+
         $directives = [
             "default-src 'self'",
             trim("media-src 'self' {$videoOrigin}"),
@@ -109,7 +111,8 @@ class SetSecurityHeaders
             // ou aucun script ne s'execute. Limite a `img-src`, jamais au script ni aux cadres.
             trim("img-src 'self' data: blob: {$analytics['img']}"),
             // Le test de debit de la video (`hasFastConnection`) la lit par `fetch` : meme adresse que `media-src`.
-            trim("connect-src 'self' {$analytics['connect']} {$devOrigin} {$videoOrigin}"),
+            // Le serveur temps reel du jeu de questions (Reverb), joint en WebSocket.
+            trim("connect-src 'self' {$analytics['connect']} {$devOrigin} {$videoOrigin} {$realtime}"),
             "worker-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
@@ -119,6 +122,24 @@ class SetSecurityHeaders
 
         // Les sources facultatives absentes laissent des espaces doubles : on les resserre.
         return implode('; ', array_map(fn (string $directive) => (string) preg_replace('/\s+/', ' ', $directive), $directives));
+    }
+
+    /**
+     * Get the WebSocket origin of the realtime server, or an empty string when none is set.
+     */
+    public static function realtimeOrigin(): string
+    {
+        $host = (string) config('convive.realtime.host');
+
+        if ($host === '') {
+            return '';
+        }
+
+        $secure = config('convive.realtime.scheme') === 'https';
+        $port = (int) config('convive.realtime.port');
+        $suffix = $port > 0 && $port !== ($secure ? 443 : 80) ? ":{$port}" : '';
+
+        return ($secure ? 'wss' : 'ws')."://{$host}{$suffix}";
     }
 
     /**

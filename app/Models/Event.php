@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
@@ -299,6 +300,16 @@ class Event extends Model implements HasMedia
             'primary' => $this->primary_color ?? $tenantColors['primary'],
             'secondary' => $this->secondary_color ?? $tenantColors['secondary'],
         ];
+    }
+
+    /**
+     * Get the quiz game of this event, if one was prepared.
+     *
+     * @return HasOne<Quiz, $this>
+     */
+    public function quiz(): HasOne
+    {
+        return $this->hasOne(Quiz::class);
     }
 
     /**

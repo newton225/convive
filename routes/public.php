@@ -3,6 +3,7 @@
 use App\Http\Controllers\Public\EventController as PublicEventController;
 use App\Http\Controllers\Public\GuestClaimController as PublicGuestClaimController;
 use App\Http\Controllers\Public\PaymentProofController as PublicPaymentProofController;
+use App\Http\Controllers\Public\QuizController as PublicQuizController;
 use App\Http\Controllers\Public\RegistrationController as PublicRegistrationController;
 use App\Http\Controllers\Public\RegistrationDeletedController as PublicRegistrationDeletedController;
 use App\Http\Controllers\Public\TicketController as PublicTicketController;
@@ -122,4 +123,20 @@ Route::middleware([
     Route::post('/e/{token}/waitlist/{resume}/finalize', [PublicWaitlistController::class, 'finalize'])
         ->middleware('throttle:resume')
         ->name('public.waitlist.finalize');
+
+    // Le jeu de questions sur le telephone de l'invite (decision du 2026-12-06). Hors de
+    // `public-link` : toute une salle sur le wifi de la salle partage une ou deux adresses, et la
+    // page se relit a chaque question. Chaque route a son limiteur, cle sur le telephone ou le billet.
+    Route::get('/e/{token}/quiz', [PublicQuizController::class, 'show'])
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-state')
+        ->name('public.quiz.show');
+    Route::post('/e/{token}/quiz/join', [PublicQuizController::class, 'join'])
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-join')
+        ->name('public.quiz.join');
+    Route::post('/e/{token}/quiz/answers', [PublicQuizController::class, 'answer'])
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-answer')
+        ->name('public.quiz.answer');
 });

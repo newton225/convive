@@ -26,6 +26,8 @@ void createInertiaApp({
             // `auth.user` qui vaut `null` pour un visiteur anonyme), page blanche silencieuse,
             // decouvert le 2026-09-22. Chaque page publique compose deja son propre habillage.
             case name.startsWith('public/'):
+            // L'ecran projete du jeu de questions occupe tout l'ecran de la salle : aucun menu.
+            case name === 'events/quiz-host':
                 return null;
             case name.startsWith('auth/'):
             // L'accueil des invitations sert aussi a un compte sans organisation : rien dans son

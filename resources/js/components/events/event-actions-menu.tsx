@@ -20,6 +20,7 @@ import { can, Permission } from '@/lib/permissions';
 import { duplicate, edit } from '@/routes/tenants/events';
 import { index as claimsIndex } from '@/routes/tenants/events/claims';
 import { index as proofsIndex } from '@/routes/tenants/events/proofs';
+import { show as quizShow } from '@/routes/tenants/events/quiz';
 import { index as reconciliationIndex } from '@/routes/tenants/events/reconciliation';
 import { index as registrationsIndex } from '@/routes/tenants/events/registrations';
 import { checklists } from '@/routes/tenants/events/registrations/export';
@@ -105,6 +106,11 @@ export function EventActionsMenu({
             href: scanIndex(target).url,
             label: t('events.actions.scan'),
             test: 'event-scan',
+        },
+        (allowed(Permission.QuizManage) || allowed(Permission.QuizHost)) && {
+            href: quizShow(target).url,
+            label: t('events.actions.quiz'),
+            test: 'event-quiz',
         },
     ].filter((item) => item !== false);
 

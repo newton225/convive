@@ -79,4 +79,7 @@ export type State = {
     // Un evenement complet, pour la liste d'attente.
     fullEventUrl: string;
     unit: string;
+    // Le jeu de questions : un evenement a part et deux billets entres, avec le lien de chacun.
+    quizEventId: number;
+    quizTickets: { name: string; url: string }[];
 };

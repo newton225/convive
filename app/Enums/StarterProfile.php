@@ -75,6 +75,9 @@ enum StarterProfile: string
                 TenantPermission::ScanPerform,
                 TenantPermission::ScanForce,
                 TenantPermission::ScanLogView,
+                // Animer le jeu de questions le jour J (decision du proprietaire du projet,
+                // 2026-12-06) : pas le saisir, qui reste a qui prepare l'evenement.
+                TenantPermission::QuizHost,
             ],
             self::Reader => [
                 TenantPermission::EventsView,

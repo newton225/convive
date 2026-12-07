@@ -533,6 +533,11 @@ return [
                 'ok' => 'It responds.',
                 'failed' => 'It does not respond.',
             ],
+            'reverb' => [
+                'label' => 'Quiz game live server',
+                'ok' => 'It answers.',
+                'failed' => 'It does not answer: the projected screen and the phones no longer follow the game. Check that the Reverb service runs on the server.',
+            ],
             'redis' => [
                 'label' => 'Redis (queue and cache)',
                 'ok' => 'It responds.',

@@ -14,7 +14,7 @@ return [
     'starters' => [
         'owner' => 'Full access to the workspace. System profile, not editable.',
         'treasurer' => 'Checks payment proofs, exports and reconciles statements.',
-        'host' => 'Checks tickets at the door on the day of the event.',
+        'host' => 'Checks tickets at the door and hosts the quiz game on the day of the event.',
         'reader' => 'Reads registrations and reports, changes nothing.',
     ],
 

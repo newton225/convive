@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\SetSecurityHeaders;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,32 @@ class SecurityHeadersTest extends TestCase
         $this->assertMatchesRegularExpression("/img-src 'self' data: blob:/", $csp);
         // Un blob ne doit jamais devenir du script, un cadre ou un objet.
         $this->assertDoesNotMatchRegularExpression('/(script-src|frame-src|object-src|default-src)[^;]*blob:/', $csp);
+    }
+
+    public function test_la_csp_autorise_le_serveur_temps_reel_et_rien_d_autre()
+    {
+        config(['convive.realtime' => ['host' => 'app.convive.test', 'port' => 443, 'scheme' => 'https']]);
+
+        $csp = $this->get(route('login'))->headers->get('Content-Security-Policy');
+
+        $this->assertMatchesRegularExpression('#connect-src[^;]*wss://app\.convive\.test(;|\s)#', $csp);
+        $this->assertDoesNotMatchRegularExpression('#(script-src|frame-src|default-src)[^;]*wss://#', $csp);
+    }
+
+    public function test_sans_serveur_temps_reel_la_csp_ne_l_ouvre_pas()
+    {
+        config(['convive.realtime' => ['host' => null, 'port' => null, 'scheme' => 'https']]);
+
+        $csp = $this->get(route('login'))->headers->get('Content-Security-Policy');
+
+        $this->assertStringNotContainsString('wss://', $csp);
+    }
+
+    public function test_un_port_non_standard_figure_dans_l_origine_temps_reel()
+    {
+        config(['convive.realtime' => ['host' => 'localhost', 'port' => 8080, 'scheme' => 'http']]);
+
+        $this->assertSame('ws://localhost:8080', SetSecurityHeaders::realtimeOrigin());
     }
 
     public function test_chaque_reponse_porte_un_nonce_different()

@@ -42,6 +42,14 @@ enum AuditLogType: string
     case RegistrationsClaimResolved = 'registrations.claim_resolved';
     case RegistrationsCardSent = 'registrations.card_sent';
     case RegistrationsTableChangeNotified = 'registrations.table_change_notified';
+
+    case QuizQuestionOpened = 'quiz.question_opened';
+    case QuizQuestionClosed = 'quiz.question_closed';
+    case QuizAnswerRevealed = 'quiz.answer_revealed';
+    case QuizWinnerDrawn = 'quiz.winner_drawn';
+    case QuizEnded = 'quiz.ended';
+    case QuizPrizeHandedOut = 'quiz.prize_handed_out';
+    case QuizPlayerReleased = 'quiz.player_released';
     case RegistrationsCardShared = 'registrations.card_shared';
 
     case ReconciliationResolved = 'reconciliation.resolved';

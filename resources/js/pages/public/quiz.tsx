@@ -1,0 +1,314 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { PartyPopper, WifiOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BrandColorStyle } from '@/components/brand-color-style';
+import { QuizCountdown } from '@/components/quiz/quiz-countdown';
+import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
+import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
+import { QuizOptionPicker } from '@/components/quiz/quiz-option-picker';
+import { QuizQuestionHeader } from '@/components/quiz/quiz-question-header';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
+import { useQuizChannel } from '@/hooks/use-quiz-channel';
+import { useTranslation } from '@/hooks/use-translation';
+import { remainingMs } from '@/lib/quiz-clock';
+import { answer } from '@/routes/public/quiz';
+import type {
+    QuizChannel,
+    QuizLinkedTicket,
+    QuizPlayerView,
+    QuizRefusalReason,
+    QuizResult,
+    QuizState,
+} from '@/types';
+
+type Props = {
+    event: { name: string; colors: { primary: string; secondary: string } };
+    tenant: { displayName: string; logoUrl: string | null };
+    token: string;
+    channel: QuizChannel;
+    state: QuizState;
+    player: QuizPlayerView | null;
+    result: QuizResult | null;
+    linkedTicket: QuizLinkedTicket | null;
+    refusal: QuizRefusalReason | null;
+};
+
+type Live = { state: QuizState; receivedAt: number };
+
+const reloadPlayer = () =>
+    router.reload({ only: ['state', 'player', 'result'] });
+
+/**
+ * Le jeu de questions sur le telephone de l'invite (spec, « Cote invite ») : rejoindre, attendre,
+ * repondre, lire son resultat. L'etat arrive par le canal en direct ; la page le relit au serveur
+ * a chaque reconnexion, et demande le resultat personnel a la revelation, etale sur une seconde
+ * pour ne pas faire repondre toute la salle au meme instant.
+ */
+export default function PublicQuiz({
+    event,
+    tenant,
+    token,
+    channel,
+    state,
+    player,
+    result,
+    linkedTicket,
+    refusal,
+}: Props) {
+    const { t } = useTranslation();
+    const { errors } = usePage().props;
+    const [live, setLive] = useState<Live>(() => ({
+        state,
+        receivedAt: Date.now(),
+    }));
+    const [answered, setAnswered] = useState<Record<number, boolean>>({});
+    const [processing, setProcessing] = useState(false);
+    const [now, setNow] = useState(() => Date.now());
+
+    // Un rechargement partiel apporte un etat plus frais que le dernier recu par le canal.
+    useEffect(() => {
+        setLive({ state, receivedAt: Date.now() });
+    }, [state]);
+
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), 500);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    const { connected } = useQuizChannel(channel.name, {
+        onState: (next) => {
+            setLive({ state: next, receivedAt: Date.now() });
+
+            if (
+                player &&
+                (next.phase === 'revealed' || next.phase === 'drawn')
+            ) {
+                window.setTimeout(
+                    () => router.reload({ only: ['result'] }),
+                    Math.random() * 1000,
+                );
+            }
+        },
+        onConnected: () => {
+            if (player) {
+                reloadPlayer();
+            }
+        },
+    });
+
+    const current = live.state;
+    const question = current.question;
+    const hasAnswered =
+        question !== null &&
+        (answered[question.id] === true ||
+            (player?.answeredOptionIds !== null &&
+                player?.answeredOptionIds !== undefined &&
+                state.question?.id === question.id));
+    const timeLeft =
+        question?.closesAt && current.phase === 'open'
+            ? remainingMs(
+                  question.closesAt,
+                  current.serverNow,
+                  live.receivedAt,
+                  now,
+              )
+            : 0;
+    const questionResult =
+        result !== null &&
+        question !== null &&
+        result.questionId === question.id
+            ? result
+            : null;
+
+    const submit = (optionIds: number[]) => {
+        if (!question) {
+            return;
+        }
+
+        router.post(
+            answer.url(token),
+            { question_id: question.id, option_ids: optionIds },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: () =>
+                    setAnswered((previous) => ({
+                        ...previous,
+                        [question.id]: true,
+                    })),
+            },
+        );
+    };
+
+    const body = () => {
+        if (current.phase === 'ended') {
+            return (
+                <QuizGuestMessage
+                    test="quiz-ended"
+                    text={t('quiz.guest.ended')}
+                />
+            );
+        }
+
+        if (!player) {
+            return (
+                <QuizJoinPanel
+                    token={token}
+                    linkedTicket={linkedTicket}
+                    refusal={refusal}
+                />
+            );
+        }
+
+        if (question === null || current.phase === 'idle') {
+            return (
+                <QuizGuestMessage
+                    test="quiz-waiting"
+                    text={t('quiz.guest.waiting')}
+                />
+            );
+        }
+
+        if (current.phase === 'open' || current.phase === 'closed') {
+            return (
+                <div className="space-y-6">
+                    <QuizQuestionHeader question={question} />
+                    {current.phase === 'open' && question.closesAt ? (
+                        <QuizCountdown
+                            closesAt={question.closesAt}
+                            openedSeconds={question.durationSeconds}
+                            serverNow={current.serverNow}
+                            receivedAt={live.receivedAt}
+                        />
+                    ) : null}
+                    {hasAnswered ? (
+                        <QuizGuestMessage
+                            test="quiz-answered"
+                            text={t('quiz.guest.answered')}
+                            help={t('quiz.guest.answered_help')}
+                        />
+                    ) : current.phase === 'closed' || timeLeft <= 0 ? (
+                        <QuizGuestMessage
+                            test="quiz-closed"
+                            text={t('quiz.guest.closed')}
+                        />
+                    ) : (
+                        <QuizOptionPicker
+                            key={question.id}
+                            question={question}
+                            processing={processing}
+                            onSubmit={submit}
+                        />
+                    )}
+                    {errors.answer ? (
+                        <Alert
+                            variant="destructive"
+                            data-test="quiz-answer-error"
+                        >
+                            <AlertDescription>{errors.answer}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                </div>
+            );
+        }
+
+        if (questionResult?.won) {
+            return (
+                <Card
+                    className="border-0 bg-[var(--brand-primary)] text-white"
+                    data-test="quiz-won"
+                >
+                    <CardContent className="space-y-3 py-8 text-center">
+                        <PartyPopper
+                            className="mx-auto size-12"
+                            aria-hidden="true"
+                        />
+                        <p className="text-2xl font-semibold">
+                            {t('quiz.guest.won_title')}
+                        </p>
+                        <p>{t('quiz.guest.won_body')}</p>
+                    </CardContent>
+                </Card>
+            );
+        }
+
+        if (!questionResult) {
+            return (
+                <QuizGuestMessage
+                    test="quiz-closed"
+                    text={t('quiz.guest.closed')}
+                />
+            );
+        }
+
+        if (!questionResult.answered) {
+            return (
+                <QuizGuestMessage
+                    test="quiz-not-answered"
+                    text={t('quiz.guest.not_answered')}
+                />
+            );
+        }
+
+        if (questionResult.correct) {
+            return (
+                <QuizGuestMessage
+                    test="quiz-correct"
+                    text={t('quiz.guest.correct')}
+                    help={
+                        current.phase === 'drawn'
+                            ? t('quiz.guest.lost_draw')
+                            : t('quiz.guest.correct_help')
+                    }
+                />
+            );
+        }
+
+        return (
+            <QuizGuestMessage test="quiz-wrong" text={t('quiz.guest.wrong')} />
+        );
+    };
+
+    return (
+        <div className="bg-background flex min-h-screen flex-col items-center p-4">
+            <BrandColorStyle colors={event.colors} />
+            <Head title={t('quiz.guest.title')} />
+
+            <main className="w-full max-w-md space-y-6 pt-8">
+                <header className="space-y-1 text-center">
+                    {tenant.logoUrl ? (
+                        <img
+                            src={tenant.logoUrl}
+                            alt={tenant.displayName}
+                            className="mx-auto h-10 object-contain"
+                        />
+                    ) : null}
+                    <h1 className="text-xl font-semibold">{event.name}</h1>
+                    {player ? (
+                        <p
+                            className="text-muted-foreground text-sm"
+                            data-test="quiz-playing-as"
+                        >
+                            {t('quiz.guest.playing_as', { name: player.name })}
+                        </p>
+                    ) : null}
+                </header>
+
+                {!connected ? (
+                    <Alert data-test="quiz-offline">
+                        <WifiOff aria-hidden="true" />
+                        <AlertDescription>
+                            {t('quiz.guest.offline')}
+                        </AlertDescription>
+                    </Alert>
+                ) : null}
+
+                {body()}
+            </main>
+        </div>
+    );
+}

@@ -14,7 +14,7 @@ return [
     'starters' => [
         'owner' => 'Accès complet à l\'espace. Profil système, non modifiable.',
         'treasurer' => 'Vérifie les preuves de paiement, exporte et rapproche les relevés.',
-        'host' => 'Contrôle les billets à l\'entrée le jour de l\'événement.',
+        'host' => 'Contrôle les billets à l\'entrée et anime le jeu de questions le jour de l\'événement.',
         'reader' => 'Consulte les inscrits et les rapports, sans rien modifier.',
     ],
 

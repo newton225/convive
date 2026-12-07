@@ -1,0 +1,152 @@
+import { Link } from '@inertiajs/react';
+import {
+    EyeOff,
+    Maximize,
+    SkipForward,
+    Trophy,
+    Eye,
+    Square,
+    Timer,
+    Shuffle,
+} from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
+import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/hooks/use-translation';
+import type { QuizPhaseValue } from '@/types';
+
+export type QuizHostGesture = 'openNext' | 'close' | 'reveal' | 'draw' | 'end';
+
+type Props = {
+    phase: QuizPhaseValue;
+    remaining: number;
+    processing: boolean;
+    winnersUrl: string;
+    onGesture: (gesture: QuizHostGesture) => void;
+    onHide: () => void;
+};
+
+/**
+ * La barre de commandes de l'animateur, masquable pendant la projection. Seul le geste qui a un
+ * sens a ce moment de la partie est propose en premier ; le serveur refuse les autres de toute
+ * facon. Terminer demande une confirmation : les questions non jouees ne pourront plus l'etre.
+ */
+export function QuizHostControls({
+    phase,
+    remaining,
+    processing,
+    winnersUrl,
+    onGesture,
+    onHide,
+}: Props) {
+    const { t } = useTranslation();
+    const [confirmEnd, setConfirmEnd] = useState(false);
+    const canOpen = (phase === 'idle' || phase === 'drawn') && remaining > 0;
+
+    return (
+        <div
+            className="flex flex-wrap items-center gap-2 rounded-lg bg-black/60 p-3 text-white backdrop-blur"
+            data-test="quiz-host-controls"
+        >
+            {canOpen ? (
+                <Button
+                    disabled={processing}
+                    onClick={() => onGesture('openNext')}
+                    data-test="quiz-open-next"
+                >
+                    <SkipForward aria-hidden="true" />
+                    {phase === 'idle'
+                        ? t('quiz.host.start')
+                        : t('quiz.host.next')}
+                </Button>
+            ) : null}
+            {phase === 'drawn' && remaining === 0 ? (
+                <span className="px-2 text-sm">{t('quiz.host.none_left')}</span>
+            ) : null}
+            {phase === 'open' ? (
+                <Button
+                    disabled={processing}
+                    onClick={() => onGesture('close')}
+                    data-test="quiz-close"
+                >
+                    <Timer aria-hidden="true" />
+                    {t('quiz.host.close_now')}
+                </Button>
+            ) : null}
+            {phase === 'open' || phase === 'closed' ? (
+                <Button
+                    variant={phase === 'closed' ? 'default' : 'secondary'}
+                    disabled={processing}
+                    onClick={() => onGesture('reveal')}
+                    data-test="quiz-reveal"
+                >
+                    <Eye aria-hidden="true" />
+                    {t('quiz.host.reveal')}
+                </Button>
+            ) : null}
+            {phase === 'revealed' ? (
+                <Button
+                    disabled={processing}
+                    onClick={() => onGesture('draw')}
+                    data-test="quiz-draw"
+                >
+                    <Shuffle aria-hidden="true" />
+                    {t('quiz.host.draw')}
+                </Button>
+            ) : null}
+
+            <div className="ml-auto flex flex-wrap gap-2">
+                <Button variant="secondary" asChild>
+                    <Link href={winnersUrl} data-test="quiz-winners-link">
+                        <Trophy aria-hidden="true" />
+                        {t('quiz.editor.winners_link')}
+                    </Link>
+                </Button>
+                <Button
+                    variant="secondary"
+                    onClick={() =>
+                        void document.documentElement.requestFullscreen?.()
+                    }
+                    data-test="quiz-fullscreen"
+                >
+                    <Maximize aria-hidden="true" />
+                    {t('quiz.host.fullscreen')}
+                </Button>
+                <Button
+                    variant="secondary"
+                    onClick={onHide}
+                    data-test="quiz-hide-controls"
+                >
+                    <EyeOff aria-hidden="true" />
+                    {t('quiz.host.hide_controls')}
+                </Button>
+                {phase !== 'ended' ? (
+                    <Button
+                        variant="destructive"
+                        disabled={processing}
+                        onClick={() => setConfirmEnd(true)}
+                        data-test="quiz-end"
+                    >
+                        <Square aria-hidden="true" />
+                        {t('quiz.host.end')}
+                    </Button>
+                ) : null}
+            </div>
+
+            <ConfirmActionDialog
+                open={confirmEnd}
+                onOpenChange={setConfirmEnd}
+                title={t('quiz.host.end_confirm.title')}
+                description={t('quiz.host.end_confirm.description')}
+                confirmLabel={t('quiz.host.end_confirm.confirm')}
+                destructive
+                processing={processing}
+                testId="quiz-end-confirm"
+                onConfirm={() => {
+                    setConfirmEnd(false);
+                    onGesture('end');
+                }}
+            />
+        </div>
+    );
+}

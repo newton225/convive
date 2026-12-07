@@ -6,10 +6,13 @@
  * organisation etrangere a un compte).
  */
 
+use App\Actions\Tickets\IssueTicket;
 use App\Enums\ProductTour;
 use App\Models\Event;
 use App\Models\PaymentAccount;
+use App\Models\Registration;
 use App\Models\Tenant;
+use App\Models\TicketArrival;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\TenantSeeder;
@@ -52,6 +55,18 @@ $state = $tenant->run(function () use ($tenant, $foreign, $fail) {
     $full = $published->first(fn (Event $event) => $event->capacity() > 0 && $event->remainingSeats() === 0)
         ?? $fail("Aucun evenement de demonstration n'est complet.");
 
+    // Le jeu de questions (decision du 2026-12-06) : un evenement a part, pour ne rien changer aux
+    // comptes des autres parcours, et deux billets confirmes deja passes a l'entree.
+    $quizEvent = Event::factory()->published()->create(['name' => 'Soiree du jeu de questions']);
+    $quizEvent->paymentAccounts()->sync(PaymentAccount::publiclyVisible()->pluck('id')->all());
+    $quizTickets = collect(['Awa Bonne Reponse', 'Koffi Mauvaise Reponse'])->map(function (string $name) use ($quizEvent) {
+        $registration = Registration::factory()->confirmed()->create(['event_id' => $quizEvent->id, 'party_size' => 1, 'name' => $name]);
+        $ticket = app(IssueTicket::class)->handle($registration);
+        TicketArrival::create(['ticket_id' => $ticket->id, 'performed_by_user_id' => User::where('email', 'admin@convive.com')->value('id')]);
+
+        return ['name' => $name, 'url' => $ticket->fresh()->shareUrl()];
+    })->all();
+
     return [
         'tenantSlug' => $tenant->slug,
         'foreignTenantSlug' => $foreign->slug,
@@ -61,6 +76,8 @@ $state = $tenant->run(function () use ($tenant, $foreign, $fail) {
         'pricePerPerson' => $open->price_per_person,
         'fullEventUrl' => $full->publicUrl(),
         'unit' => Unit::active()->ordered()->firstOrFail()->name,
+        'quizEventId' => $quizEvent->id,
+        'quizTickets' => $quizTickets,
     ];
 });
 

@@ -548,6 +548,13 @@ adresse IP. Conservation 24 mois, comme le journal des organisations.
     est notée « sans scan » au nom de l'agent et les responsables en sont prévenus à chaque fois.
     Un agent sans cette permission oriente l'invité vers un responsable.
 
+**Jeu de questions** (le jour J, décision du 2026-12-06) : QCM projeté pendant l'événement, joué sur
+les téléphones des invités dont le billet est passé à l'entrée (exigence que l'organisation peut
+lever). Chaque personne du billet joue séparément. Un gagnant tiré au sort par question parmi les
+bonnes réponses, sans limite du nombre de gains par invité ; personne de juste, pas de gagnant ni de
+report. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
+animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot.
+
 ### Console d'exploitation (éditeur)
 
 27. **Organisations** : liste avec recherche et filtres (plan, essai, impayé, suspendue),

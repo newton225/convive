@@ -25,6 +25,7 @@ enum TenantPermissionDomain: string
     case Profiles = 'profiles';
     case Billing = 'billing';
     case Audit = 'audit';
+    case Quiz = 'quiz';
 
     /**
      * Get the display label for this domain.

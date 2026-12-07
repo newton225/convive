@@ -60,6 +60,17 @@ return [
     |
     */
 
+    /*
+    | Le serveur temps reel du jeu de questions (Laravel Reverb), tel que le navigateur le joint :
+    | memes valeurs que les VITE_REVERB_* compilees dans le front. Sert a la CSP (`connect-src`),
+    | les pages publiques des organisations vivant sur des sous-domaines distincts de lui.
+    */
+    'realtime' => [
+        'host' => env('VITE_REVERB_HOST', env('REVERB_HOST')),
+        'port' => env('VITE_REVERB_PORT', env('REVERB_PORT')),
+        'scheme' => env('VITE_REVERB_SCHEME', env('REVERB_SCHEME', 'https')),
+    ],
+
     'public_domain' => env('CONVIVE_PUBLIC_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
 
     /*

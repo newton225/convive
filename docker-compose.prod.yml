@@ -35,6 +35,11 @@ services:
         build:
             context: .
             target: app
+            args: &reverb-build-args
+                VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:-}
+                VITE_REVERB_HOST: ${VITE_REVERB_HOST:-}
+                VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
+                VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-https}
         command: php-fpm
 
     # nginx : fichiers statiques et transmission a PHP-FPM.
@@ -42,6 +47,7 @@ services:
         build:
             context: .
             target: web
+            args: *reverb-build-args
         image: convive-web:${APP_IMAGE_TAG:-latest}
         restart: unless-stopped
         depends_on:
@@ -67,6 +73,21 @@ services:
         <<: *app
         pull_policy: never
         command: php artisan schedule:work
+
+    # Reverb : le temps reel du jeu de questions (WebSocket). Le serveur de tete de l'hote relaie
+    # `/app` et `/apps` du domaine de l'application vers 127.0.0.1:${REVERB_EXTERNAL_PORT:-8081}.
+    # Dans le reseau des conteneurs, l'application lui publie a `reverb:8080` (REVERB_HOST=reverb).
+    reverb:
+        <<: *app
+        pull_policy: never
+        command: php artisan reverb:start --host=0.0.0.0 --port=8080
+        ports:
+            - '127.0.0.1:${REVERB_EXTERNAL_PORT:-8081}:8080'
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/up']
+            interval: 15s
+            timeout: 5s
+            retries: 5
 
     # Redis : cache a etiquettes et files. Jamais expose hors du reseau des conteneurs.
     redis:

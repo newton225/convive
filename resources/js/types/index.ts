@@ -11,6 +11,7 @@ export type * from './navigation';
 export type * from './notifications';
 export type * from './events';
 export type * from './proofs';
+export type * from './quiz';
 export type * from './reconciliation';
 export type * from './registrations';
 export type * from './reports';

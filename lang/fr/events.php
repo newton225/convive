@@ -168,6 +168,7 @@ return [
         'seating' => 'Plan de salle',
         'ticket_template' => 'Gabarit du billet',
         'scan' => 'Scan',
+        'quiz' => 'Jeu de questions',
         'checklists' => 'Listes de contrôle',
         'registrations' => 'Base d\'inscrits',
         'report' => 'Rapport',

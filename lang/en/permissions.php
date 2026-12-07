@@ -18,6 +18,7 @@ return [
         'profiles' => 'Profiles and permissions',
         'billing' => 'Subscription',
         'audit' => 'Action history',
+        'quiz' => 'Quiz game',
     ],
 
     'items' => [
@@ -62,6 +63,8 @@ return [
         'billing.view' => 'View the subscription',
         'billing.manage' => 'Manage the subscription',
         'audit.view' => 'View the audit log',
+        'quiz.manage' => 'Prepare the quiz game',
+        'quiz.host' => 'Host the quiz game',
     ],
 
     'actions' => [
@@ -106,5 +109,7 @@ return [
         'billing.view' => 'View',
         'billing.manage' => 'Manage',
         'audit.view' => 'View',
+        'quiz.manage' => 'Prepare',
+        'quiz.host' => 'Host',
     ],
 ];

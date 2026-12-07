@@ -32,6 +32,14 @@ WORKDIR /var/www/html
 # ---------------------------------------------------------------------------------------------------
 FROM base AS build
 
+# L'adresse publique du serveur temps reel (Reverb), compilee dans le front : le navigateur la joint
+# en WebSocket. Passee par `build.args` du compose depuis `.env.production`.
+ARG VITE_REVERB_APP_KEY=""
+ARG VITE_REVERB_HOST=""
+ARG VITE_REVERB_PORT="443"
+ARG VITE_REVERB_SCHEME="https"
+ENV VITE_REVERB_APP_KEY=${VITE_REVERB_APP_KEY}     VITE_REVERB_HOST=${VITE_REVERB_HOST}     VITE_REVERB_PORT=${VITE_REVERB_PORT}     VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
+
 RUN apk add --no-cache nodejs npm git unzip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

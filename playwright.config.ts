@@ -41,19 +41,31 @@ export default defineConfig({
             testMatch: '**/guest-*.spec.ts',
         },
     ],
-    webServer: {
-        // Le serveur integre de PHP, lance directement : `artisan serve` retire une partie des
-        // variables d'environnement avant de le demarrer, dont celles qui isolent cet environnement.
-        // Lance depuis `public` : le routeur de Laravel cherche `index.php` dans le dossier courant
-        // (premiere execution : « Failed opening required .../index.php »).
-        // `variables_order=EGPCS` : sans lui, le serveur integre ne remet pas les variables du
-        // processus dans `$_ENV`, et Laravel ignore `LARAVEL_STORAGE_PATH` pour les pages servies
-        // (premiere execution : les bases d'organisation cherchees dans le stockage du developpement).
-        command: `php -d variables_order=EGPCS -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
-        cwd: 'public',
-        url: `${baseUrl}/up`,
-        env: environment,
-        reuseExistingServer: false,
-        timeout: 60_000,
-    },
+    webServer: [
+        {
+            // Le serveur integre de PHP, lance directement : `artisan serve` retire une partie des
+            // variables d'environnement avant de le demarrer, dont celles qui isolent cet environnement.
+            // Lance depuis `public` : le routeur de Laravel cherche `index.php` dans le dossier courant
+            // (premiere execution : « Failed opening required .../index.php »).
+            // `variables_order=EGPCS` : sans lui, le serveur integre ne remet pas les variables du
+            // processus dans `$_ENV`, et Laravel ignore `LARAVEL_STORAGE_PATH` pour les pages servies
+            // (premiere execution : les bases d'organisation cherchees dans le stockage du developpement).
+            command: `php -d variables_order=EGPCS -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+            cwd: 'public',
+            url: `${baseUrl}/up`,
+            env: environment,
+            reuseExistingServer: false,
+            timeout: 60_000,
+        },
+        // Le temps reel du jeu de questions (Reverb), aux reglages du .env : le front est compile avec
+        // ces adresses. Un serveur Reverb de developpement deja lance sert aussi bien.
+        {
+            command: 'php artisan reverb:start',
+            cwd: '.',
+            url: `http://localhost:${process.env.REVERB_PORT ?? '8080'}/up`,
+            env: environment,
+            reuseExistingServer: true,
+            timeout: 60_000,
+        },
+    ],
 });

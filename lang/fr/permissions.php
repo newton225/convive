@@ -18,6 +18,7 @@ return [
         'profiles' => 'Profils et permissions',
         'billing' => 'Abonnement',
         'audit' => 'Historique des actions',
+        'quiz' => 'Jeu de questions',
     ],
 
     'items' => [
@@ -62,6 +63,8 @@ return [
         'billing.view' => 'Consulter l\'abonnement',
         'billing.manage' => 'Gérer l\'abonnement',
         'audit.view' => 'Consulter le journal',
+        'quiz.manage' => 'Préparer le jeu de questions',
+        'quiz.host' => 'Animer le jeu de questions',
     ],
 
     'actions' => [
@@ -106,5 +109,7 @@ return [
         'billing.view' => 'Consulter',
         'billing.manage' => 'Gérer',
         'audit.view' => 'Consulter',
+        'quiz.manage' => 'Préparer',
+        'quiz.host' => 'Animer',
     ],
 ];

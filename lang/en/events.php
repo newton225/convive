@@ -168,6 +168,7 @@ return [
         'seating' => 'Seating plan',
         'ticket_template' => 'Ticket template',
         'scan' => 'Scan',
+        'quiz' => 'Quiz game',
         'checklists' => 'Checklists by table',
         'registrations' => 'Registrations',
         'report' => 'Report',

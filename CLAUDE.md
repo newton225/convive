@@ -43,6 +43,8 @@ dis et me le dire quand quelque chose ne colle pas pour que je tranche ».
   dediee, pour rester remplacable.
 - **Exports** `maatwebsite/excel` pour le XLSX, rendu HTML vers PDF pour billets, recus et
   listes de controle.
+- **Temps reel** Laravel Reverb (decision du 2026-12-06, jeu de questions), cote navigateur
+  `laravel-echo` et `pusher-js` (`resources/js/lib/echo.ts`). Service `reverb` en production.
 
 ---
 
@@ -234,6 +236,9 @@ possible, avec des limiteurs nommes et non le seul reglage par defaut.
 | Lien de reprise (lecture)   | 60 par heure            | jeton plus adresse IP       |
 | Scan a l'entree             | 60 par minute           | utilisateur agent           |
 | Exports et import de releve | 30 par heure, reglable  | utilisateur                 |
+| Jeu : rejoindre            | 10 par minute           | billet plus adresse IP      |
+| Jeu : page et reprise      | 60 par minute           | telephone (cookie)          |
+| Jeu : reponse              | 30 par minute           | telephone (cookie)          |
 
 **Reglage du 2026-10-13** (les valeurs ci-dessus sont indicatives, ajustees apres que des limites trop
 serrees aient bloque l'usage reel) :
@@ -936,6 +941,34 @@ coordonnees ne sont pas a divulguer. Un **formulaire** a la place, sur la page d
   serveur sous l'evenement (`tenants.events.claims.index`, lien dans le menu de la carte et nombre de reclamations a
   traiter sur la carte), alerte `NotificationType::ClaimReceived`, « Marquer comme traitee » journalise. L'application
   ne repond pas : l'etat ne dit que « a traiter » ou « traitee ».
+
+### Jeu de questions projete
+
+Decision du proprietaire du projet (2026-12-06), spec `docs/superpowers/specs/2026-12-06-jeu-questions-design.md`.
+Un QCM projete le jour J, joue sur les telephones des invites, un lot par question.
+
+- **Un jeu par evenement** (`quizzes`), en manches et questions (choix unique, choix multiple, vrai ou faux),
+  saisies ou importees (texte colle a etoiles, fichier Excel du modele), apercu avant tout enregistrement.
+  Une question jouee ne se modifie plus. Permissions `quiz.manage` (preparer) et `quiz.host` (animer,
+  gagnants) ; l'Hotesse a `quiz.host` d'office.
+- **Un billet = un joueur**, lie a un telephone par un jeton d'appareil (32 octets, empreinte seule en base,
+  cookie httpOnly limite a `/e/{jeton}/quiz`). Rejoindre : bouton « Jouer » de la page du billet, ou QR d'un
+  billet imprime (`TicketResolver::fromToken`, le meme controle que le scan). Billet confirme, **passe a
+  l'entree** sauf si l'organisation leve l'exigence. Un billet deja lie est refuse ; l'equipe le libere.
+- **L'heure du serveur fait foi** : reponse acceptee jusqu'a la fin du temps plus deux secondes
+  (`Quiz::GraceSeconds`), une seule par question. Choix multiple : tout ou rien.
+- **Un gagnant par question**, tire au sort au serveur (`DrawQuizWinner`, `random_int`) parmi les reponses
+  justes d'inscriptions encore confirmees. Un invite peut gagner plusieurs fois. Personne de juste : pas de
+  gagnant, aucun report. Chaque geste de l'animateur, le tirage, la remise du lot et la liberation sont
+  journalises.
+- **Jamais la bonne reponse avant la revelation** : `QuizStatePresenter` est le seul endroit qui la rend,
+  et la revelation est refusee tant que des reponses sont encore acceptees.
+- **Direct par Reverb**, canal public `quiz.{organisation}.{jeu}` (ce qui y passe est deja projete). Le
+  telephone relit sa page en rechargement partiel a chaque reconnexion et demande son resultat a la
+  revelation, etale sur une seconde. Les routes du jeu sont hors de `public-link` (toute une salle derriere
+  le meme wifi) et chacune a son limiteur, jamais sur l'adresse seule.
+- L'ecran projete (`events/quiz-host`) est aux couleurs de l'organisation et sans menu : exception voulue au
+  back-office neutre, c'est ce que voit la salle.
 
 ### Entree sans scan
 
