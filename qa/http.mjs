@@ -13,14 +13,28 @@ export class Session {
     }
 
     cookieHeader() {
-        return [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+        return [...this.cookies]
+            .map(([name, value]) => `${name}=${value}`)
+            .join('; ');
     }
 
-    request(method, path, { headers = {}, body = null, host = this.host, timeout = 60000 } = {}) {
+    request(
+        method,
+        path,
+        { headers = {}, body = null, host = this.host, timeout = 60000 } = {},
+    ) {
         return new Promise((resolve, reject) => {
             const started = performance.now();
-            const isForm = body !== null && typeof body !== 'string' && !Buffer.isBuffer(body);
-            const payload = body === null ? null : isForm ? new URLSearchParams(body).toString() : body;
+            const isForm =
+                body !== null &&
+                typeof body !== 'string' &&
+                !Buffer.isBuffer(body);
+            const payload =
+                body === null
+                    ? null
+                    : isForm
+                      ? new URLSearchParams(body).toString()
+                      : body;
 
             const request = http.request(
                 {
@@ -32,9 +46,18 @@ export class Session {
                     headers: {
                         Host: host ?? this.base.host,
                         Accept: 'text/html,application/xhtml+xml',
-                        ...(this.cookies.size ? { Cookie: this.cookieHeader() } : {}),
-                        ...(isForm ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
-                        ...(payload !== null ? { 'Content-Length': Buffer.byteLength(payload) } : {}),
+                        ...(this.cookies.size
+                            ? { Cookie: this.cookieHeader() }
+                            : {}),
+                        ...(isForm
+                            ? {
+                                  'Content-Type':
+                                      'application/x-www-form-urlencoded',
+                              }
+                            : {}),
+                        ...(payload !== null
+                            ? { 'Content-Length': Buffer.byteLength(payload) }
+                            : {}),
                         ...headers,
                     },
                 },
@@ -43,13 +66,17 @@ export class Session {
 
                     response.on('data', (chunk) => chunks.push(chunk));
                     response.on('end', () => {
-                        for (const line of response.headers['set-cookie'] ?? []) {
+                        for (const line of response.headers['set-cookie'] ??
+                            []) {
                             const [pair] = line.split(';');
                             const index = pair.indexOf('=');
                             const name = pair.slice(0, index);
                             const value = pair.slice(index + 1);
 
-                            if (value === '' || /expires=Thu, 01 Jan 1970/i.test(line)) {
+                            if (
+                                value === '' ||
+                                /expires=Thu, 01 Jan 1970/i.test(line)
+                            ) {
                                 this.cookies.delete(name);
                             } else {
                                 this.cookies.set(name, value);
@@ -107,7 +134,10 @@ export class Session {
 
         return this.post(path, body, {
             ...options,
-            headers: { ...(token ? { 'X-XSRF-TOKEN': token } : {}), ...options.headers },
+            headers: {
+                ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+                ...options.headers,
+            },
         });
     }
 
@@ -124,7 +154,10 @@ export function percentile(sorted, p) {
         return 0;
     }
 
-    const index = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
+    const index = Math.min(
+        sorted.length - 1,
+        Math.ceil((p / 100) * sorted.length) - 1,
+    );
 
     return sorted[Math.max(0, index)];
 }

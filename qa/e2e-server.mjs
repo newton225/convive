@@ -1,7 +1,13 @@
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { centralDatabase, environment, root, statePath, storagePath } from '../e2e/environment.ts';
+import {
+    centralDatabase,
+    environment,
+    root,
+    statePath,
+    storagePath,
+} from '../e2e/environment.ts';
 
 /**
  * L'application de test des campagnes QA : la meme que celle des tests de bout en bout (base et
@@ -9,14 +15,20 @@ import { centralDatabase, environment, root, statePath, storagePath } from '../e
  * sur un ou plusieurs ports. Plusieurs ports = plusieurs processus PHP, pour mesurer la montee en
  * charge : le serveur integre de PHP traite une requete a la fois.
  */
-export const qaEnvironment = (extra = {}) => ({ ...process.env, ...environment, ...extra });
+export const qaEnvironment = (extra = {}) => ({
+    ...process.env,
+    ...environment,
+    ...extra,
+});
 
 export function prepareApplication() {
     const hot = path.join(root, 'public', 'hot');
     const manifest = path.join(root, 'public', 'build', 'manifest.json');
 
     if (!fs.existsSync(hot) && !fs.existsSync(manifest)) {
-        throw new Error('Aucun script a servir : lancez `npm run build` avant la campagne.');
+        throw new Error(
+            'Aucun script a servir : lancez `npm run build` avant la campagne.',
+        );
     }
 
     fs.rmSync(storagePath, { recursive: true, force: true });
@@ -66,7 +78,11 @@ export async function startServer(port, extra = {}) {
             `127.0.0.1:${port}`,
             '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
         ],
-        { cwd: path.join(root, 'public'), env, stdio: ['ignore', 'ignore', 'ignore'] },
+        {
+            cwd: path.join(root, 'public'),
+            env,
+            stdio: ['ignore', 'ignore', 'ignore'],
+        },
     );
 
     for (let attempt = 0; attempt < 120; attempt++) {

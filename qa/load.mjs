@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { root } from '../e2e/environment.ts';
-import { prepareApplication, runPhp, startServer, stopServers } from './e2e-server.mjs';
+import {
+    prepareApplication,
+    runPhp,
+    startServer,
+    stopServers,
+} from './e2e-server.mjs';
 import { percentile, Session } from './http.mjs';
 
 /**
@@ -25,7 +30,7 @@ let counter = 0;
 const uniqueAddress = () => {
     counter += 1;
 
-    return `10.${(counter >> 16) & 255}.${(counter >> 8) & 255}.${(counter & 255) || 1}`;
+    return `10.${(counter >> 16) & 255}.${(counter >> 8) & 255}.${counter & 255 || 1}`;
 };
 
 function scenarios(facts, volume) {
@@ -33,45 +38,90 @@ function scenarios(facts, volume) {
     const json = { 'X-Inertia': 'true', Accept: 'application/json' };
 
     return [
-        { name: 'Accueil du site', run: (s) => s.get('/', { headers: { 'X-Forwarded-For': uniqueAddress() } }) },
-        { name: 'Page de connexion', run: (s) => s.get('/login', { headers: { 'X-Forwarded-For': uniqueAddress() } }) },
         {
-            name: 'Lien public de l\'evenement',
-            run: (s, port) => s.get(`/e/${facts.token}`, { host: publicHost(port), headers: { 'X-Forwarded-For': uniqueAddress() } }),
+            name: 'Accueil du site',
+            run: (s) =>
+                s.get('/', { headers: { 'X-Forwarded-For': uniqueAddress() } }),
+        },
+        {
+            name: 'Page de connexion',
+            run: (s) =>
+                s.get('/login', {
+                    headers: { 'X-Forwarded-For': uniqueAddress() },
+                }),
+        },
+        {
+            name: "Lien public de l'evenement",
+            run: (s, port) =>
+                s.get(`/e/${facts.token}`, {
+                    host: publicHost(port),
+                    headers: { 'X-Forwarded-For': uniqueAddress() },
+                }),
         },
         {
             name: 'Lien public (evenement de volume)',
-            run: (s, port) => s.get(`/e/${volume.token}`, { host: publicHost(port), headers: { 'X-Forwarded-For': uniqueAddress() } }),
+            run: (s, port) =>
+                s.get(`/e/${volume.token}`, {
+                    host: publicHost(port),
+                    headers: { 'X-Forwarded-For': uniqueAddress() },
+                }),
         },
-        { name: 'Back-office : liste des evenements', auth: true, run: (s) => s.get(`/${facts.tenantSlug}/events`, { headers: json }) },
-        { name: 'Back-office : tableau de bord', auth: true, run: (s) => s.get(`/${facts.tenantSlug}/dashboard`, { headers: json }) },
+        {
+            name: 'Back-office : liste des evenements',
+            auth: true,
+            run: (s) => s.get(`/${facts.tenantSlug}/events`, { headers: json }),
+        },
+        {
+            name: 'Back-office : tableau de bord',
+            auth: true,
+            run: (s) =>
+                s.get(`/${facts.tenantSlug}/dashboard`, { headers: json }),
+        },
         {
             name: `Back-office : base d'inscrits (${volume.registrations} lignes, page 1)`,
             auth: true,
-            run: (s) => s.get(`/${facts.tenantSlug}/events/${volume.eventId}/registrations`, { headers: json }),
+            run: (s) =>
+                s.get(
+                    `/${facts.tenantSlug}/events/${volume.eventId}/registrations`,
+                    { headers: json },
+                ),
         },
         {
-            name: 'Back-office : base d\'inscrits, recherche',
+            name: "Back-office : base d'inscrits, recherche",
             auth: true,
-            run: (s) => s.get(`/${facts.tenantSlug}/events/${volume.eventId}/registrations?filter[search]=martin`, { headers: json }),
+            run: (s) =>
+                s.get(
+                    `/${facts.tenantSlug}/events/${volume.eventId}/registrations?filter[search]=martin`,
+                    { headers: json },
+                ),
         },
         {
-            name: 'Back-office : base d\'inscrits, derniere page',
+            name: "Back-office : base d'inscrits, derniere page",
             auth: true,
-            run: (s) => s.get(`/${facts.tenantSlug}/events/${volume.eventId}/registrations?page=9999`, { headers: json }),
+            run: (s) =>
+                s.get(
+                    `/${facts.tenantSlug}/events/${volume.eventId}/registrations?page=9999`,
+                    { headers: json },
+                ),
         },
         {
             name: 'Back-office : file des preuves',
             auth: true,
-            run: (s) => s.get(`/${facts.tenantSlug}/events/${volume.eventId}/proofs`, { headers: json }),
+            run: (s) =>
+                s.get(`/${facts.tenantSlug}/events/${volume.eventId}/proofs`, {
+                    headers: json,
+                }),
         },
         {
-            name: 'Back-office : rapport de l\'evenement',
+            name: "Back-office : rapport de l'evenement",
             auth: true,
-            run: (s) => s.get(`/${facts.tenantSlug}/events/${volume.eventId}/report`, { headers: json }),
+            run: (s) =>
+                s.get(`/${facts.tenantSlug}/events/${volume.eventId}/report`, {
+                    headers: json,
+                }),
         },
         {
-            name: 'Inscription d\'un invite (ecriture)',
+            name: "Inscription d'un invite (ecriture)",
             write: true,
             run: async (s, port) => {
                 const address = uniqueAddress();
@@ -84,7 +134,10 @@ function scenarios(facts, volume) {
                         unit_id: facts.units[0].id,
                         price_category_id: facts.priceCategories[0].id,
                     },
-                    { host: publicHost(port), headers: { 'X-Forwarded-For': address } },
+                    {
+                        host: publicHost(port),
+                        headers: { 'X-Forwarded-For': address },
+                    },
                 );
 
                 return response;
@@ -111,14 +164,20 @@ async function measure(scenario, concurrency, ports, ownerCookies, facts) {
         }
 
         if (scenario.write) {
-            await session.get(`/e/${facts.token}/register`, { host: `${facts.subdomain}.localhost:${port}`, headers: { 'X-Forwarded-For': uniqueAddress() } });
+            await session.get(`/e/${facts.token}/register`, {
+                host: `${facts.subdomain}.localhost:${port}`,
+                headers: { 'X-Forwarded-For': uniqueAddress() },
+            });
         }
 
         while (performance.now() < deadline) {
             try {
                 const response = await scenario.run(session, port);
                 latencies.push(response.ms);
-                statuses.set(response.status, (statuses.get(response.status) ?? 0) + 1);
+                statuses.set(
+                    response.status,
+                    (statuses.get(response.status) ?? 0) + 1,
+                );
 
                 if (response.status >= 500) {
                     errors += 1;
@@ -129,7 +188,9 @@ async function measure(scenario, concurrency, ports, ownerCookies, facts) {
         }
     };
 
-    await Promise.all(Array.from({ length: concurrency }, (_, index) => worker(index)));
+    await Promise.all(
+        Array.from({ length: concurrency }, (_, index) => worker(index)),
+    );
 
     const elapsed = (performance.now() - started) / 1000;
     const sorted = [...latencies].sort((a, b) => a - b);
@@ -149,11 +210,19 @@ async function measure(scenario, concurrency, ports, ownerCookies, facts) {
 }
 
 async function run(processes, facts, volume) {
-    const ports = Array.from({ length: processes }, (_, index) => basePort + index);
+    const ports = Array.from(
+        { length: processes },
+        (_, index) => basePort + index,
+    );
     const servers = [];
 
     for (const port of ports) {
-        servers.push(await startServer(port, { TRUSTED_PROXIES: '127.0.0.1', CONVIVE_TRIAL_ENABLED: 'false' }));
+        servers.push(
+            await startServer(port, {
+                TRUSTED_PROXIES: '127.0.0.1',
+                CONVIVE_TRIAL_ENABLED: 'false',
+            }),
+        );
     }
 
     const rows = [];
@@ -170,9 +239,17 @@ async function run(processes, facts, volume) {
                     continue;
                 }
 
-                const row = await measure(scenario, concurrency, ports, ownerCookies, facts);
+                const row = await measure(
+                    scenario,
+                    concurrency,
+                    ports,
+                    ownerCookies,
+                    facts,
+                );
                 rows.push({ processes, ...row });
-                console.log(`[${processes} proc] ${row.scenario} @${row.concurrency}: ${row.rps} req/s, p50 ${row.p50} ms, p95 ${row.p95} ms, p99 ${row.p99} ms, erreurs ${row.errors}`);
+                console.log(
+                    `[${processes} proc] ${row.scenario} @${row.concurrency}: ${row.rps} req/s, p50 ${row.p50} ms, p95 ${row.p95} ms, p99 ${row.p99} ms, erreurs ${row.errors}`,
+                );
             }
         }
     } finally {
@@ -185,14 +262,30 @@ async function run(processes, facts, volume) {
 const state = prepareApplication();
 const facts = { ...state, ...JSON.parse(runPhp(['qa/facts.php'])) };
 const started = performance.now();
-const volume = JSON.parse(runPhp(['qa/seed-volume.php', String(registrations)]));
-console.log(`Volume pose : ${volume.registrations} inscriptions en ${((performance.now() - started) / 1000).toFixed(0)} s`);
+const volume = JSON.parse(
+    runPhp(['qa/seed-volume.php', String(registrations)]),
+);
+console.log(
+    `Volume pose : ${volume.registrations} inscriptions en ${((performance.now() - started) / 1000).toFixed(0)} s`,
+);
 
-const all = [...(await run(1, facts, volume)), ...(await run(4, facts, volume))];
+const all = [
+    ...(await run(1, facts, volume)),
+    ...(await run(4, facts, volume)),
+];
 
 fs.mkdirSync(path.join(root, 'qa', 'results'), { recursive: true });
 fs.writeFileSync(
     path.join(root, 'qa', 'results', 'load.json'),
-    JSON.stringify({ date: new Date().toISOString(), registrations, secondsPerLevel: seconds, rows: all }, null, 2),
+    JSON.stringify(
+        {
+            date: new Date().toISOString(),
+            registrations,
+            secondsPerLevel: seconds,
+            rows: all,
+        },
+        null,
+        2,
+    ),
 );
 console.log('\nResultats ecrits dans qa/results/load.json');
