@@ -139,4 +139,21 @@ Route::middleware([
         ->withoutMiddleware('throttle:public-link')
         ->middleware('throttle:quiz-answer')
         ->name('public.quiz.answer');
+
+    // La partie d'essai (decision du 2026-12-07) : memes pages, le code de l'essai a la place du billet.
+    Route::get('/e/{token}/quiz/trial/{code}', [PublicQuizController::class, 'show'])
+        ->where('code', '[0-9a-f]{64}')
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-state')
+        ->name('public.quiz.trial.show');
+    Route::post('/e/{token}/quiz/trial/{code}/join', [PublicQuizController::class, 'joinTrial'])
+        ->where('code', '[0-9a-f]{64}')
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-trial-join')
+        ->name('public.quiz.trial.join');
+    Route::post('/e/{token}/quiz/trial/{code}/answers', [PublicQuizController::class, 'answer'])
+        ->where('code', '[0-9a-f]{64}')
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-answer')
+        ->name('public.quiz.trial.answer');
 });

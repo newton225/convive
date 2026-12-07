@@ -146,6 +146,7 @@ export type QuizRefusalReason =
     | 'already_bound'
     | 'not_confirmed'
     | 'ended'
+    | 'full'
     | 'invalid_ticket';
 
 // Un jeu pret dans le mode jeu : le minimum a projeter, jamais de montant ni d'invite.
@@ -162,4 +163,16 @@ export type QuizCopyTarget = {
     id: number;
     name: string;
     startsAt: string | null;
+};
+
+// La partie d'essai vue de l'editeur (`QuizController::rehearsal`) : ou elle en est, jamais ses questions.
+export type QuizRehearsalSummary = {
+    phase: QuizState['phase'];
+    playerCount: number;
+    questionCount: number;
+};
+
+// La partie d'essai vue du telephone : son code remplace le billet dans les adresses.
+export type QuizRehearsalLink = {
+    code: string;
 };

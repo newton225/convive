@@ -13,18 +13,20 @@ use Illuminate\Support\Carbon;
 
 /**
  * Un billet qui joue, lie a un telephone par l'empreinte de son jeton d'appareil. Le jeton en
- * clair ne vit que dans le cookie du telephone.
+ * clair ne vit que dans le cookie du telephone. Dans une partie d'essai, le joueur n'a pas de
+ * billet, seulement le prenom qu'il a saisi.
  *
  * @property int $id
  * @property int $quiz_id
- * @property int $ticket_id
+ * @property int|null $ticket_id
+ * @property string|null $display_name
  * @property string|null $device_token_hash
  * @property Carbon $joined_at
  * @property Carbon|null $released_at
- * @property-read Ticket $ticket
+ * @property-read Ticket|null $ticket
  * @property-read Quiz $quiz
  */
-#[Fillable(['quiz_id', 'ticket_id', 'device_token_hash', 'joined_at', 'released_at'])]
+#[Fillable(['quiz_id', 'ticket_id', 'display_name', 'device_token_hash', 'joined_at', 'released_at'])]
 class QuizPlayer extends Model
 {
     /** @use HasFactory<QuizPlayerFactory> */
@@ -41,11 +43,28 @@ class QuizPlayer extends Model
     }
 
     /**
-     * Determine whether the ticket still belongs to a confirmed registration.
+     * Determine whether the ticket still belongs to a confirmed registration. Un joueur d'essai n'a pas de
+     * billet : rien a verifier.
      */
     public function isStillConfirmed(): bool
     {
-        return $this->ticket->registration->status === RegistrationStatus::Confirmed;
+        return $this->ticket === null || $this->ticket->registration->status === RegistrationStatus::Confirmed;
+    }
+
+    /**
+     * Get the name shown for this player : the ticket holder, or the first name typed in a rehearsal.
+     */
+    public function displayName(): string
+    {
+        return $this->ticket?->holderName() ?? (string) $this->display_name;
+    }
+
+    /**
+     * Get the table of the player's registration, when seated.
+     */
+    public function tableNumber(): ?int
+    {
+        return $this->ticket?->registration->tableAssignment?->seatingTable?->number;
     }
 
     /**

@@ -18,6 +18,11 @@ class QuizJoinRefused extends RuntimeException
 
     public const Ended = 'ended';
 
+    /**
+     * La partie d'essai a deja son nombre maximal de joueurs.
+     */
+    public const Full = 'full';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Quiz join refused: {$reason}");

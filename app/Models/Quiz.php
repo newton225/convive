@@ -15,12 +15,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Le jeu de questions d'un evenement (un au plus), et l'etat en direct de la partie. Vit dans la
- * base du locataire.
+ * Le jeu de questions d'un evenement, et l'etat en direct de la partie. Vit dans la base du locataire.
+ * Un evenement a un vrai jeu au plus, et a cote une partie d'essai au plus (`is_rehearsal`, decision du
+ * 2026-12-07) : questions de demonstration, joueurs sans billet, rejointe par son code.
  *
  * @property int $id
  * @property int $event_id
  * @property bool $requires_arrival
+ * @property bool $is_rehearsal
+ * @property string|null $rehearsal_code
  * @property QuizPhase $phase
  * @property int|null $current_question_id
  * @property Carbon|null $opened_at
@@ -30,7 +33,7 @@ use Illuminate\Support\Collection;
  * @property-read Event $event
  * @property-read QuizQuestion|null $currentQuestion
  */
-#[Fillable(['event_id', 'requires_arrival', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
+#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'requires_arrival', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
 class Quiz extends Model
 {
     /** @use HasFactory<QuizFactory> */
@@ -51,6 +54,7 @@ class Quiz extends Model
      */
     protected $attributes = [
         'requires_arrival' => true,
+        'is_rehearsal' => false,
         'phase' => 'idle',
     ];
 
@@ -59,7 +63,23 @@ class Quiz extends Model
      */
     public static function forEvent(Event $event): self
     {
-        return self::firstOrCreate(['event_id' => $event->id]);
+        return self::firstOrCreate(['event_id' => $event->id, 'is_rehearsal' => false]);
+    }
+
+    /**
+     * Get the real quiz of the event, if one was prepared. Never the rehearsal.
+     */
+    public static function existingFor(Event $event): ?self
+    {
+        return self::where('event_id', $event->id)->where('is_rehearsal', false)->first();
+    }
+
+    /**
+     * Get the rehearsal of the event, if one was prepared.
+     */
+    public static function rehearsalOf(Event $event): ?self
+    {
+        return self::where('event_id', $event->id)->where('is_rehearsal', true)->first();
     }
 
     /**
@@ -159,6 +179,7 @@ class Quiz extends Model
     {
         return [
             'requires_arrival' => 'boolean',
+            'is_rehearsal' => 'boolean',
             'phase' => QuizPhase::class,
             'opened_at' => 'datetime',
             'closes_at' => 'datetime',

@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Eye, WifiOff } from 'lucide-react';
+import { Eye, FlaskConical, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
@@ -22,6 +22,7 @@ import {
     reveal,
     winners,
 } from '@/routes/tenants/events/quiz';
+import * as rehearsalRoutes from '@/routes/tenants/events/quiz/rehearsal';
 import type { QuizChannel, QuizState } from '@/types';
 
 type Props = {
@@ -36,11 +37,20 @@ type Props = {
     state: QuizState;
     joinUrl: string | null;
     joinQr: string | null;
+    // La partie d'essai : memes ecran et gestes, sur ses propres routes.
+    rehearsal: boolean;
 };
 
 type Live = { state: QuizState; receivedAt: number };
 
 const gestures = { openNext, close, reveal, draw, end };
+const rehearsalGestures = {
+    openNext: rehearsalRoutes.openNext,
+    close: rehearsalRoutes.close,
+    reveal: rehearsalRoutes.reveal,
+    draw: rehearsalRoutes.draw,
+    end: rehearsalRoutes.end,
+};
 
 /**
  * L'ecran projete du jeu de questions (spec, « Animation »), aux couleurs de l'organisation : c'est
@@ -56,6 +66,7 @@ export default function QuizHost({
     state,
     joinUrl,
     joinQr,
+    rehearsal,
 }: Props) {
     const { t } = useTranslation();
     const target: [string, number] = [tenant.slug, event.id];
@@ -91,7 +102,7 @@ export default function QuizHost({
     const play = useCallback(
         (gesture: QuizHostGesture) => {
             router.post(
-                gestures[gesture](target).url,
+                (rehearsal ? rehearsalGestures : gestures)[gesture](target).url,
                 {},
                 {
                     preserveScroll: true,
@@ -103,7 +114,7 @@ export default function QuizHost({
             );
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tenant.slug, event.id],
+        [tenant.slug, event.id, rehearsal],
     );
 
     useEffect(() => {
@@ -177,6 +188,18 @@ export default function QuizHost({
                     <p className="truncate text-2xl font-semibold">
                         {event.name}
                     </p>
+                    {rehearsal ? (
+                        <p
+                            className="flex items-center gap-2 text-lg font-semibold"
+                            data-test="quiz-host-rehearsal"
+                        >
+                            <FlaskConical
+                                className="size-5"
+                                aria-hidden="true"
+                            />
+                            {t('quiz.rehearsal.banner')}
+                        </p>
+                    ) : null}
                     {question ? (
                         <p className="text-lg opacity-80">
                             {t('quiz.host.round', {
@@ -339,7 +362,7 @@ export default function QuizHost({
                         phase={current.phase}
                         remaining={current.remaining}
                         processing={processing}
-                        winnersUrl={winners(target).url}
+                        winnersUrl={rehearsal ? null : winners(target).url}
                         gameModeUrl={quizMode(tenant.slug).url}
                         onGesture={play}
                         onHide={() => setControlsVisible(false)}

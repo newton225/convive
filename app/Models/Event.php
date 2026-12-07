@@ -303,13 +303,13 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * Get the quiz game of this event, if one was prepared.
+     * Get the quiz game of this event, if one was prepared. Never its rehearsal.
      *
      * @return HasOne<Quiz, $this>
      */
     public function quiz(): HasOne
     {
-        return $this->hasOne(Quiz::class);
+        return $this->hasOne(Quiz::class)->where('is_rehearsal', false);
     }
 
     /**

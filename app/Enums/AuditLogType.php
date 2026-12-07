@@ -61,6 +61,8 @@ enum AuditLogType: string
     case QuizQuestionsImported = 'quiz.questions_imported';
     case QuizQuestionsCopied = 'quiz.questions_copied';
     case QuizDurationsUpdated = 'quiz.durations_updated';
+    case QuizRehearsalPrepared = 'quiz.rehearsal_prepared';
+    case QuizRehearsalErased = 'quiz.rehearsal_erased';
     case RegistrationsCardShared = 'registrations.card_shared';
 
     case ReconciliationResolved = 'reconciliation.resolved';

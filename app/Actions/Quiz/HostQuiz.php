@@ -187,7 +187,8 @@ class HostQuiz
         activity()
             ->performedOn($quiz->event)
             ->causedBy($actor)
-            ->withProperties(['attributes' => $properties])
+            // Un geste de la partie d'essai se lit comme tel au journal.
+            ->withProperties(['attributes' => $properties + ($quiz->is_rehearsal ? ['rehearsal' => true] : [])])
             ->log($type->value);
     }
 }

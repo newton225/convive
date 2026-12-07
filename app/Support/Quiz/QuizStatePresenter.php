@@ -83,7 +83,7 @@ final class QuizStatePresenter
             : QuizAnswer::where('quiz_player_id', $player->id)->where('quiz_question_id', $quiz->current_question_id)->first();
 
         return [
-            'name' => $player->ticket->holderName(),
+            'name' => $player->displayName(),
             'answeredOptionIds' => $answer?->selected_option_ids,
         ];
     }
@@ -94,8 +94,8 @@ final class QuizStatePresenter
     public static function winner(QuizPlayer $player): array
     {
         return [
-            'name' => $player->ticket->holderName(),
-            'tableNumber' => $player->ticket->registration->tableAssignment?->seatingTable?->number,
+            'name' => $player->displayName(),
+            'tableNumber' => $player->tableNumber(),
         ];
     }
 }

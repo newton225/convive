@@ -5,6 +5,7 @@ import { QuizCopyDialog } from '@/components/quiz/quiz-copy-dialog';
 import { QuizDurationsForm } from '@/components/quiz/quiz-durations-form';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizImportDialog } from '@/components/quiz/quiz-import-dialog';
+import { QuizRehearsalCard } from '@/components/quiz/quiz-rehearsal-card';
 import { QuizRoundCard } from '@/components/quiz/quiz-round-card';
 import { QuizRoundNameForm } from '@/components/quiz/quiz-round-name-form';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import { reorder } from '@/routes/tenants/events/quiz/rounds';
 import type {
     QuizCopyTarget,
     QuizEditor,
+    QuizRehearsalSummary,
     TenantPermissions,
     Translations,
 } from '@/types';
@@ -29,11 +31,12 @@ type Props = {
     permissions: TenantPermissions;
     quiz: QuizEditor;
     copyTargets: QuizCopyTarget[];
+    rehearsal: QuizRehearsalSummary | null;
 };
 
 /**
- * Preparer le jeu de questions d'un evenement : reglage d'acces, manches, questions, importation,
- * et liens vers l'animation et les gagnants.
+ * Preparer le jeu de questions d'un evenement : reglage d'acces, partie d'essai, manches, questions,
+ * importation, et liens vers l'animation et les gagnants.
  */
 export default function EventQuiz({
     tenant,
@@ -41,6 +44,7 @@ export default function EventQuiz({
     permissions,
     quiz,
     copyTargets,
+    rehearsal,
 }: Props) {
     const { t } = useTranslation();
     const canManage = can(permissions, Permission.QuizManage);
@@ -139,6 +143,16 @@ export default function EventQuiz({
                         </div>
                     </div>
                 </section>
+
+                {canManage || canHost ? (
+                    <QuizRehearsalCard
+                        tenantSlug={tenant.slug}
+                        eventId={event.id}
+                        rehearsal={rehearsal}
+                        canManage={canManage}
+                        canHost={canHost}
+                    />
+                ) : null}
 
                 {canManage && quiz.rounds.length > 0 ? (
                     <QuizDurationsForm

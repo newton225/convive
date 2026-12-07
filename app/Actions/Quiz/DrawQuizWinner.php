@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  * Le tirage d'une question (spec, « Regles du jeu ») : un seul gagnant, tire au sort au serveur
  * parmi les reponses justes dont l'inscription est encore confirmee. Un invite peut gagner
  * plusieurs fois. Personne de juste : pas de gagnant, le lot reste a l'organisation, aucun report.
+ * Dans une partie d'essai, les joueurs n'ont pas d'inscription : toute reponse juste participe.
  */
 class DrawQuizWinner
 {
@@ -37,7 +38,8 @@ class DrawQuizWinner
             $eligible = QuizAnswer::query()
                 ->where('quiz_question_id', $quiz->current_question_id)
                 ->where('is_correct', true)
-                ->whereHas('player.ticket.registration', fn (Builder $registration) => $registration->where('status', RegistrationStatus::Confirmed))
+                ->when(! $quiz->is_rehearsal, fn (Builder $answers) => $answers
+                    ->whereHas('player.ticket.registration', fn (Builder $registration) => $registration->where('status', RegistrationStatus::Confirmed)))
                 ->orderBy('id')
                 ->pluck('quiz_player_id')
                 ->all();
@@ -61,7 +63,7 @@ class DrawQuizWinner
                     'question_id' => $quiz->current_question_id,
                     'eligible_count' => count($eligible),
                     'winner_player_id' => $winner,
-                ]])
+                ] + ($quiz->is_rehearsal ? ['rehearsal' => true] : [])])
                 ->log(AuditLogType::QuizWinnerDrawn->value);
 
             return $draw;

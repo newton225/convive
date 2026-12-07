@@ -88,7 +88,7 @@ class TicketController extends Controller
 
     private function quizUrl(Event $event, Ticket $ticket): ?string
     {
-        $quiz = Quiz::where('event_id', $event->id)->first();
+        $quiz = Quiz::existingFor($event);
 
         if ($quiz === null || $quiz->phase === QuizPhase::Ended || ! $quiz->questions()->exists()) {
             return null;

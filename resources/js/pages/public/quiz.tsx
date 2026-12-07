@@ -7,17 +7,20 @@ import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
 import { QuizOptionPicker } from '@/components/quiz/quiz-option-picker';
 import { QuizQuestionHeader } from '@/components/quiz/quiz-question-header';
+import { QuizRehearsalJoinPanel } from '@/components/quiz/quiz-rehearsal-join-panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
 import { remainingMs } from '@/lib/quiz-clock';
 import { answer } from '@/routes/public/quiz';
+import { answer as trialAnswer } from '@/routes/public/quiz/trial';
 import type {
     QuizChannel,
     QuizLinkedTicket,
     QuizPlayerView,
     QuizRefusalReason,
+    QuizRehearsalLink,
     QuizResult,
     QuizState,
 } from '@/types';
@@ -32,6 +35,8 @@ type Props = {
     result: QuizResult | null;
     linkedTicket: QuizLinkedTicket | null;
     refusal: QuizRefusalReason | null;
+    // La partie d'essai : son code remplace le billet, on la rejoint avec un prenom.
+    rehearsal: QuizRehearsalLink | null;
 };
 
 type Live = { state: QuizState; receivedAt: number };
@@ -55,6 +60,7 @@ export default function PublicQuiz({
     result,
     linkedTicket,
     refusal,
+    rehearsal,
 }: Props) {
     const { t } = useTranslation();
     const { errors } = usePage().props;
@@ -128,7 +134,9 @@ export default function PublicQuiz({
         }
 
         router.post(
-            answer.url(token),
+            rehearsal
+                ? trialAnswer.url([token, rehearsal.code])
+                : answer.url(token),
             { question_id: question.id, option_ids: optionIds },
             {
                 preserveScroll: true,
@@ -150,6 +158,16 @@ export default function PublicQuiz({
                 <QuizGuestMessage
                     test="quiz-ended"
                     text={t('quiz.guest.ended')}
+                />
+            );
+        }
+
+        if (!player && rehearsal) {
+            return (
+                <QuizRehearsalJoinPanel
+                    token={token}
+                    code={rehearsal.code}
+                    refusal={refusal}
                 />
             );
         }
@@ -230,7 +248,11 @@ export default function PublicQuiz({
                         <p className="text-2xl font-semibold">
                             {t('quiz.guest.won_title')}
                         </p>
-                        <p>{t('quiz.guest.won_body')}</p>
+                        <p>
+                            {rehearsal
+                                ? t('quiz.rehearsal.guest.won_body')
+                                : t('quiz.guest.won_body')}
+                        </p>
                     </CardContent>
                 </Card>
             );
@@ -293,7 +315,13 @@ export default function PublicQuiz({
                             className="text-muted-foreground text-sm"
                             data-test="quiz-playing-as"
                         >
-                            {t('quiz.guest.playing_as', { name: player.name })}
+                            {rehearsal
+                                ? t('quiz.rehearsal.guest.playing_as', {
+                                      name: player.name,
+                                  })
+                                : t('quiz.guest.playing_as', {
+                                      name: player.name,
+                                  })}
                         </p>
                     ) : null}
                 </header>

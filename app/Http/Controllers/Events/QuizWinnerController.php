@@ -51,9 +51,9 @@ class QuizWinnerController extends Controller
                 'prompt' => $draw->question->prompt,
                 'winner' => $draw->winner === null ? null : [
                     'playerId' => $draw->winner->id,
-                    'name' => $draw->winner->ticket->holderName(),
-                    'reference' => $draw->winner->ticket->registration->reference,
-                    'tableNumber' => $draw->winner->ticket->registration->tableAssignment?->seatingTable?->number,
+                    'name' => $draw->winner->displayName(),
+                    'reference' => $draw->winner->ticket?->registration->reference,
+                    'tableNumber' => $draw->winner->tableNumber(),
                 ],
                 'eligibleCount' => $draw->eligible_count,
                 'drawnAt' => $draw->drawn_at->toISOString(),
@@ -69,8 +69,8 @@ class QuizWinnerController extends Controller
 
             $page = ListPage::of($query, $request)->through(fn (QuizPlayer $player) => [
                 'id' => $player->id,
-                'name' => $player->ticket->holderName(),
-                'reference' => $player->ticket->registration->reference,
+                'name' => $player->displayName(),
+                'reference' => $player->ticket?->registration->reference,
                 'joinedAt' => $player->joined_at->toISOString(),
                 'bound' => $player->device_token_hash !== null,
                 'releasedAt' => $player->released_at?->toISOString(),

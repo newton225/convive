@@ -239,6 +239,7 @@ possible, avec des limiteurs nommes et non le seul reglage par defaut.
 | Jeu : rejoindre            | 10 par minute           | billet plus adresse IP      |
 | Jeu : page et reprise      | 60 par minute           | telephone (cookie)          |
 | Jeu : reponse              | 30 par minute           | telephone (cookie)          |
+| Jeu : rejoindre l'essai    | 30 par minute           | code de l'essai plus IP     |
 
 **Reglage du 2026-10-13** (les valeurs ci-dessus sont indicatives, ajustees apres que des limites trop
 serrees aient bloque l'usage reel) :
@@ -981,6 +982,14 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
 - **La preparation est journalisee** (decision du 2026-12-07, `QuizAudit`) : reglage, manches (ajout, nom, ordre,
   suppression), questions (ajout, modification avec l'avant et l'apres, suppression), import et durees. Toute
   suppression passe par une confirmation qui nomme ce qui disparait.
+- **Partie d'essai** (decision du 2026-12-07, accord explicite sur les deux changements de structure) : un second
+  jeu par evenement (`quizzes.is_rehearsal`, unicite sur l'evenement et le drapeau), fait des questions de
+  demonstration de `quiz.rehearsal.demo`, jamais des vraies. Les telephones la rejoignent par son QR
+  (`/e/{jeton}/quiz/trial/{code}`, 32 octets) avec un prenom, sans billet (`quiz_players.ticket_id` nul,
+  `display_name`), cookie a part (`convive_quiz_trial`). Memes ecran et gestes (`tenants.events.quiz.rehearsal.*`,
+  le nom de la route dit quel jeu est anime) ; le tirage ne demande pas d'inscription, aucun lot, pas de page
+  Gagnants. Recommencer change le code ; preparer et effacer sont journalises. `Quiz::forEvent()`,
+  `existingFor()` et `Event::quiz()` ne rendent jamais l'essai : toute nouvelle lecture du jeu passe par eux.
 - **Langue des questions** : celle de la saisie, jamais traduite (decision du 2026-12-07). L'exemple de l'import est
   le meme dans les deux langues.
 

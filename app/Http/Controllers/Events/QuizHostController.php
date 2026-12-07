@@ -20,6 +20,9 @@ use Inertia\Response;
 /**
  * L'ecran projete et les gestes de l'animateur (spec, « Animation »). Aux couleurs de
  * l'organisation : c'est ce que voit la salle, exception assumee au back-office neutre.
+ *
+ * Les memes ecran et gestes servent la partie d'essai, sur les routes `tenants.events.quiz.rehearsal.*`
+ * (decision du 2026-12-07) : le nom de la route dit quel jeu est anime, jamais un champ envoye.
  */
 class QuizHostController extends Controller
 {
@@ -31,8 +34,12 @@ class QuizHostController extends Controller
     {
         Gate::authorize('host', [Quiz::class, $tenant]);
 
-        $quiz = Quiz::forEvent($event);
+        $quiz = $this->quiz($request, $event);
         $joinUrl = $event->publicUrl() === null ? null : $event->publicUrl().'/quiz';
+
+        if ($quiz->is_rehearsal && $joinUrl !== null) {
+            $joinUrl .= '/trial/'.$quiz->rehearsal_code;
+        }
         $branding = $tenant->brandingOrCreate();
 
         return Inertia::render('events/quiz-host', [
@@ -43,32 +50,49 @@ class QuizHostController extends Controller
             'state' => QuizStatePresenter::forScreen($quiz),
             'joinUrl' => $joinUrl,
             'joinQr' => $joinUrl === null ? null : TicketQrCode::dataUri($joinUrl),
+            'rehearsal' => $quiz->is_rehearsal,
         ]);
     }
 
     public function openNext(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->openNext(Quiz::forEvent($event), $request->user()));
+        return $this->gesture($tenant, fn () => $host->openNext($this->quiz($request, $event), $request->user()));
     }
 
     public function close(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->close(Quiz::forEvent($event), $request->user()));
+        return $this->gesture($tenant, fn () => $host->close($this->quiz($request, $event), $request->user()));
     }
 
     public function reveal(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->reveal(Quiz::forEvent($event), $request->user()));
+        return $this->gesture($tenant, fn () => $host->reveal($this->quiz($request, $event), $request->user()));
     }
 
     public function draw(Request $request, Tenant $tenant, Event $event, DrawQuizWinner $draw): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $draw->handle(Quiz::forEvent($event), $request->user()));
+        return $this->gesture($tenant, fn () => $draw->handle($this->quiz($request, $event), $request->user()));
     }
 
     public function end(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->end(Quiz::forEvent($event), $request->user()));
+        return $this->gesture($tenant, fn () => $host->end($this->quiz($request, $event), $request->user()));
+    }
+
+    /**
+     * Get the quiz the route plays : the rehearsal on its own routes (404 when none was prepared), the
+     * real quiz otherwise.
+     */
+    private function quiz(Request $request, Event $event): Quiz
+    {
+        if (! $request->routeIs('tenants.events.quiz.rehearsal.*')) {
+            return Quiz::forEvent($event);
+        }
+
+        $rehearsal = Quiz::rehearsalOf($event);
+        abort_if($rehearsal === null, 404);
+
+        return $rehearsal;
     }
 
     /**

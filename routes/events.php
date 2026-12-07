@@ -12,6 +12,7 @@ use App\Http\Controllers\Events\QuizHostController;
 use App\Http\Controllers\Events\QuizImportController;
 use App\Http\Controllers\Events\QuizModeController;
 use App\Http\Controllers\Events\QuizQuestionController;
+use App\Http\Controllers\Events\QuizRehearsalController;
 use App\Http\Controllers\Events\QuizRoundController;
 use App\Http\Controllers\Events\QuizWinnerController;
 use App\Http\Controllers\Events\ReconciliationController;
@@ -103,6 +104,15 @@ Route::prefix('{tenant}')
         Route::post('events/{event}/quiz/reveal', [QuizHostController::class, 'reveal'])->name('tenants.events.quiz.reveal');
         Route::post('events/{event}/quiz/draw', [QuizHostController::class, 'draw'])->name('tenants.events.quiz.draw');
         Route::post('events/{event}/quiz/end', [QuizHostController::class, 'end'])->name('tenants.events.quiz.end');
+        // La partie d'essai (decision du 2026-12-07) : memes ecran et gestes, sur le jeu d'essai.
+        Route::post('events/{event}/quiz/rehearsal', [QuizRehearsalController::class, 'store'])->name('tenants.events.quiz.rehearsal.store');
+        Route::delete('events/{event}/quiz/rehearsal', [QuizRehearsalController::class, 'destroy'])->name('tenants.events.quiz.rehearsal.destroy');
+        Route::get('events/{event}/quiz/rehearsal/host', [QuizHostController::class, 'show'])->name('tenants.events.quiz.rehearsal.host');
+        Route::post('events/{event}/quiz/rehearsal/open-next', [QuizHostController::class, 'openNext'])->name('tenants.events.quiz.rehearsal.open-next');
+        Route::post('events/{event}/quiz/rehearsal/close', [QuizHostController::class, 'close'])->name('tenants.events.quiz.rehearsal.close');
+        Route::post('events/{event}/quiz/rehearsal/reveal', [QuizHostController::class, 'reveal'])->name('tenants.events.quiz.rehearsal.reveal');
+        Route::post('events/{event}/quiz/rehearsal/draw', [QuizHostController::class, 'draw'])->name('tenants.events.quiz.rehearsal.draw');
+        Route::post('events/{event}/quiz/rehearsal/end', [QuizHostController::class, 'end'])->name('tenants.events.quiz.rehearsal.end');
         Route::get('events/{event}/quiz/winners', [QuizWinnerController::class, 'index'])->name('tenants.events.quiz.winners');
         Route::post('events/{event}/quiz/draws/{draw}/handed-out', [QuizWinnerController::class, 'markHandedOut'])->name('tenants.events.quiz.draws.handed-out');
         Route::post('events/{event}/quiz/players/{player}/release', [QuizWinnerController::class, 'release'])->name('tenants.events.quiz.players.release');

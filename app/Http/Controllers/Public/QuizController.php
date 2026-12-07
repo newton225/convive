@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Public;
 
 use App\Actions\Quiz\JoinQuiz;
+use App\Actions\Quiz\JoinQuizRehearsal;
 use App\Actions\Quiz\SubmitQuizAnswer;
 use App\Enums\BrandFile;
 use App\Enums\QuizPhase;
 use App\Enums\RegistrationStatus;
 use App\Exceptions\QuizJoinRefused;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Quiz\JoinQuizRehearsalRequest;
 use App\Http\Requests\Quiz\SubmitQuizAnswerRequest;
 use App\Models\Event;
 use App\Models\Quiz;
@@ -34,6 +36,9 @@ use Inertia\Response;
  *
  * La reprise apres une coupure relit cette meme page (rechargement partiel de `state`, `player`
  * et `result`) : pas de second point d'entree en JSON.
+ *
+ * La partie d'essai (decision du 2026-12-07) passe par les memes pages, sous `/quiz/trial/{code}` :
+ * le code de l'essai remplace le billet, et on la rejoint avec un prenom.
  */
 class QuizController extends Controller
 {
@@ -51,7 +56,8 @@ class QuizController extends Controller
             'state' => fn () => QuizStatePresenter::forPlayer($quiz),
             'player' => fn () => $player === null ? null : QuizStatePresenter::playerView($quiz, $player),
             'result' => fn () => $player === null ? null : $this->result($quiz->refresh(), $player),
-            'linkedTicket' => $player === null ? $this->linkedTicket($request, $event) : null,
+            'linkedTicket' => $player === null && ! $quiz->is_rehearsal ? $this->linkedTicket($request, $event) : null,
+            'rehearsal' => $quiz->is_rehearsal ? ['code' => (string) $quiz->rehearsal_code] : null,
             'refusal' => $request->session()->get('quizRefusal'),
         ]);
     }
@@ -83,6 +89,22 @@ class QuizController extends Controller
         }
 
         return redirect()->to(QuizDeviceCookie::path($event))->withCookie(QuizDeviceCookie::make($event, $token));
+    }
+
+    /**
+     * Bind this phone to the rehearsal with a first name, no ticket.
+     */
+    public function joinTrial(JoinQuizRehearsalRequest $request, JoinQuizRehearsal $join): RedirectResponse
+    {
+        [, $event, $quiz] = $this->resolve($request);
+
+        try {
+            $token = $join->handle($quiz, (string) $request->validated('name'), QuizDeviceCookie::player($request, $quiz));
+        } catch (QuizJoinRefused $refused) {
+            return back()->with('quizRefusal', $refused->reason);
+        }
+
+        return redirect()->to(QuizDeviceCookie::path($event, $quiz))->withCookie(QuizDeviceCookie::make($event, $token, $quiz));
     }
 
     public function answer(SubmitQuizAnswerRequest $request, SubmitQuizAnswer $submit): RedirectResponse
@@ -118,7 +140,10 @@ class QuizController extends Controller
         $event = Event::where('public_token', (string) $request->route('token'))->first();
         abort_if(! $event || ! $event->isPublished(), 404);
 
-        $quiz = Quiz::where('event_id', $event->id)->first();
+        $code = $request->route('code');
+        $quiz = $code === null
+            ? Quiz::existingFor($event)
+            : Quiz::where('event_id', $event->id)->where('is_rehearsal', true)->where('rehearsal_code', (string) $code)->first();
         abort_if($quiz === null, 404);
 
         return [$tenant, $event, $quiz];

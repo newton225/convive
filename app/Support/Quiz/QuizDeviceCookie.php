@@ -12,10 +12,14 @@ use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
 /**
  * Le cookie qui lie un telephone a son joueur (spec, « Telephone lie ») : httpOnly, limite au
  * chemin du jeu de l'evenement, garde le temps d'une soiree. Le serveur n'en garde que l'empreinte.
+ * La partie d'essai a son propre cookie, limite a son adresse : jouer l'essai ne delie jamais le
+ * telephone de son vrai billet.
  */
 final class QuizDeviceCookie
 {
     public const Name = 'convive_quiz';
+
+    public const RehearsalName = 'convive_quiz_trial';
 
     public const LifetimeMinutes = 60 * 24;
 
@@ -24,7 +28,7 @@ final class QuizDeviceCookie
      */
     public static function player(Request $request, Quiz $quiz): ?QuizPlayer
     {
-        $token = $request->cookie(self::Name);
+        $token = $request->cookie(self::name($quiz));
 
         if (! is_string($token) || $token === '') {
             return null;
@@ -37,23 +41,30 @@ final class QuizDeviceCookie
     }
 
     /**
-     * Build the cookie carrying the device token, scoped to this event's game.
+     * Build the cookie carrying the device token, scoped to this event's game or to its rehearsal.
      */
-    public static function make(Event $event, string $token): SymfonyCookie
+    public static function make(Event $event, string $token, ?Quiz $quiz = null): SymfonyCookie
     {
         return Cookie::make(
-            self::Name,
+            $quiz === null ? self::Name : self::name($quiz),
             $token,
             self::LifetimeMinutes,
-            path: self::path($event),
+            path: self::path($event, $quiz),
             secure: (bool) config('session.secure'),
             httpOnly: true,
             sameSite: 'lax',
         );
     }
 
-    public static function path(Event $event): string
+    public static function name(Quiz $quiz): string
     {
-        return "/e/{$event->public_token}/quiz";
+        return $quiz->is_rehearsal ? self::RehearsalName : self::Name;
+    }
+
+    public static function path(Event $event, ?Quiz $quiz = null): string
+    {
+        return $quiz?->is_rehearsal
+            ? "/e/{$event->public_token}/quiz/trial/{$quiz->rehearsal_code}"
+            : "/e/{$event->public_token}/quiz";
     }
 }

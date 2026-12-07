@@ -339,6 +339,9 @@ class AppServiceProvider extends ServiceProvider
         // billet a son identifiant ; un visiteur sans l'un ni l'autre a la limite du lien public.
         RateLimiter::for('quiz-join', fn ($request) => Limit::perMinute(10)
             ->by('quiz-join|'.(string) ($request->input('ticket') ?? hash('sha256', (string) $request->input('qr'))).'|'.$request->ip()));
+        // Partie d'essai : un prenom, ni billet ni QR. Toute l'equipe peut la rejoindre derriere le meme wifi.
+        RateLimiter::for('quiz-trial-join', fn ($request) => Limit::perMinute(30)
+            ->by('quiz-trial-join|'.(string) $request->route('code').'|'.$request->ip()));
         RateLimiter::for('quiz-state', fn ($request) => self::quizDeviceLimit($request, 60, 'quiz-state'));
         RateLimiter::for('quiz-answer', fn ($request) => self::quizDeviceLimit($request, 30, 'quiz-answer'));
 
@@ -403,7 +406,8 @@ class AppServiceProvider extends ServiceProvider
      */
     private static function quizDeviceLimit(Request $request, int $perMinute, string $name): Limit
     {
-        $device = $request->cookie(QuizDeviceCookie::Name);
+        // Sur l'adresse de la partie d'essai, le telephone porte le cookie de l'essai.
+        $device = $request->cookie($request->route('code') === null ? QuizDeviceCookie::Name : QuizDeviceCookie::RehearsalName);
 
         return is_string($device) && $device !== ''
             ? Limit::perMinute($perMinute)->by("{$name}|device|".hash('sha256', $device))

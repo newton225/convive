@@ -22,7 +22,8 @@ type Props = {
     phase: QuizPhaseValue;
     remaining: number;
     processing: boolean;
-    winnersUrl: string;
+    // Absent dans une partie d'essai : ses tirages ne remettent aucun lot.
+    winnersUrl: string | null;
     gameModeUrl: string;
     onGesture: (gesture: QuizHostGesture) => void;
     onHide: () => void;
@@ -105,12 +106,14 @@ export function QuizHostControls({
                         {t('quiz.host.game_mode')}
                     </Link>
                 </Button>
-                <Button variant="secondary" asChild>
-                    <Link href={winnersUrl} data-test="quiz-winners-link">
-                        <Trophy aria-hidden="true" />
-                        {t('quiz.editor.winners_link')}
-                    </Link>
-                </Button>
+                {winnersUrl ? (
+                    <Button variant="secondary" asChild>
+                        <Link href={winnersUrl} data-test="quiz-winners-link">
+                            <Trophy aria-hidden="true" />
+                            {t('quiz.editor.winners_link')}
+                        </Link>
+                    </Button>
+                ) : null}
                 <Button
                     variant="secondary"
                     onClick={() =>
