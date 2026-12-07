@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Presentation, Trophy } from 'lucide-react';
 import Heading from '@/components/heading';
+import { QuizCopyDialog } from '@/components/quiz/quiz-copy-dialog';
 import { QuizDurationsForm } from '@/components/quiz/quiz-durations-form';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizImportDialog } from '@/components/quiz/quiz-import-dialog';
@@ -15,20 +16,32 @@ import { can, Permission } from '@/lib/permissions';
 import { index as eventsIndex } from '@/routes/tenants/events';
 import { host, settings, show, winners } from '@/routes/tenants/events/quiz';
 import { reorder } from '@/routes/tenants/events/quiz/rounds';
-import type { QuizEditor, TenantPermissions, Translations } from '@/types';
+import type {
+    QuizCopyTarget,
+    QuizEditor,
+    TenantPermissions,
+    Translations,
+} from '@/types';
 
 type Props = {
     tenant: { slug: string };
     event: { id: number; name: string };
     permissions: TenantPermissions;
     quiz: QuizEditor;
+    copyTargets: QuizCopyTarget[];
 };
 
 /**
  * Preparer le jeu de questions d'un evenement : reglage d'acces, manches, questions, importation,
  * et liens vers l'animation et les gagnants.
  */
-export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
+export default function EventQuiz({
+    tenant,
+    event,
+    permissions,
+    quiz,
+    copyTargets,
+}: Props) {
     const { t } = useTranslation();
     const canManage = can(permissions, Permission.QuizManage);
     const canHost = can(permissions, Permission.QuizHost);
@@ -59,6 +72,16 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
                             <QuizImportDialog
                                 tenantSlug={tenant.slug}
                                 eventId={event.id}
+                            />
+                        ) : null}
+                        {canManage &&
+                        quiz.rounds.some(
+                            (round) => round.questions.length > 0,
+                        ) ? (
+                            <QuizCopyDialog
+                                tenantSlug={tenant.slug}
+                                eventId={event.id}
+                                targets={copyTargets}
                             />
                         ) : null}
                         {canHost ? (

@@ -975,6 +975,9 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   y apparaitre. Une page ajoutee au parcours de l'animateur suit la meme regle.
 - **Duree** : par question, ou en une fois pour les questions cochees (une ou plusieurs manches) ou pour toutes
   (`SetQuizDurations`, decision du 2026-12-07) ; une question deja jouee garde la sienne.
+- **Rejouer** : un jeu termine ne se relance pas (les tirages annonces restent vrais). Ses questions se copient a neuf
+  dans le jeu d'un autre evenement non cloture (`CopyQuizQuestions`, par l'import : doublons refuses, tout ou rien ;
+  decision du 2026-12-07), journalise des deux cotes.
 - **La preparation est journalisee** (decision du 2026-12-07, `QuizAudit`) : reglage, manches (ajout, nom, ordre,
   suppression), questions (ajout, modification avec l'avant et l'apres, suppression), import et durees. Toute
   suppression passe par une confirmation qui nomme ce qui disparait.

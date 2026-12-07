@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Events;
 
+use App\Actions\Quiz\CopyQuizQuestions;
 use App\Actions\Quiz\SetQuizDurations;
 use App\Enums\AuditLogType;
+use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Quiz\CopyQuizQuestionsRequest;
 use App\Http\Requests\Quiz\UpdateQuizDurationsRequest;
 use App\Http\Requests\Quiz\UpdateQuizSettingsRequest;
 use App\Models\Event;
@@ -38,6 +41,17 @@ class QuizController extends Controller
             'event' => ['id' => $event->id, 'name' => $event->name],
             'permissions' => $request->user()->toTenantPermissions($tenant),
             'quiz' => QuizEditorPresenter::present($quiz),
+            // Les evenements vers lesquels copier les questions : nom et date, rien d'autre.
+            'copyTargets' => Event::query()
+                ->whereKeyNot($event->id)
+                ->where('status', '!=', EventStatus::Closed)
+                ->orderBy('starts_at')
+                ->get()
+                ->map(fn (Event $target) => [
+                    'id' => $target->id,
+                    'name' => $target->name,
+                    'startsAt' => $target->starts_at?->toISOString(),
+                ])->values()->all(),
         ]);
     }
 
@@ -76,6 +90,27 @@ class QuizController extends Controller
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('quiz.flash.durations_saved', $count, ['count' => $count, 'seconds' => $seconds])]);
+
+        return back();
+    }
+
+    /**
+     * Copy the rounds and questions of this quiz into the quiz of another event.
+     */
+    public function copy(CopyQuizQuestionsRequest $request, Tenant $tenant, Event $event, CopyQuizQuestions $copy): RedirectResponse
+    {
+        $target = Event::query()->findOrFail((int) $request->validated('target_event_id'));
+        $count = $copy->handle(Quiz::forEvent($event), Quiz::forEvent($target));
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizQuestionsCopied, ['count' => $count, 'to' => $target->name]);
+        QuizAudit::record($target, $request->user(), AuditLogType::QuizQuestionsImported, [
+            'count' => $count,
+            'rounds' => Quiz::forEvent($target)->rounds()->pluck('name')->all(),
+            'source' => 'copy',
+            'from' => $event->name,
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('quiz.flash.copied', $count, ['count' => $count, 'event' => $target->name])]);
 
         return back();
     }

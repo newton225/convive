@@ -86,6 +86,7 @@ Route::prefix('{tenant}')
         Route::get('events/{event}/quiz', [QuizController::class, 'show'])->name('tenants.events.quiz.show');
         Route::put('events/{event}/quiz/settings', [QuizController::class, 'settings'])->name('tenants.events.quiz.settings');
         Route::put('events/{event}/quiz/durations', [QuizController::class, 'durations'])->name('tenants.events.quiz.durations');
+        Route::post('events/{event}/quiz/copy', [QuizController::class, 'copy'])->name('tenants.events.quiz.copy');
         Route::post('events/{event}/quiz/rounds', [QuizRoundController::class, 'store'])->middleware('precognitive')->name('tenants.events.quiz.rounds.store');
         Route::put('events/{event}/quiz/rounds/order', [QuizRoundController::class, 'reorder'])->name('tenants.events.quiz.rounds.reorder');
         Route::put('events/{event}/quiz/rounds/{round}', [QuizRoundController::class, 'update'])->middleware('precognitive')->name('tenants.events.quiz.rounds.update');

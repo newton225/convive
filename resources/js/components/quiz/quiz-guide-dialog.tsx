@@ -26,6 +26,7 @@ type Props = {
 const Sections = [
     { key: 'prepare', steps: 4 },
     { key: 'day', steps: 5 },
+    { key: 'rules', steps: 6 },
 ] as const;
 
 const Commands = [
@@ -37,8 +38,8 @@ const Commands = [
 ] as const;
 
 /**
- * Le mode d'emploi du jeu, consultable a tout moment : preparer, animer, commandes et touches de
- * l'animateur, remise des lots. Les libelles cites sont ceux des boutons de l'interface.
+ * Le mode d'emploi du jeu, consultable a tout moment : preparer, animer, regles appliquees par le
+ * serveur, commandes et touches de l'animateur, remise des lots, fin du jeu. Les libelles cites sont ceux des boutons de l'interface.
  */
 export function QuizGuideDialog({ variant = 'outline' }: Props) {
     const { t } = useTranslation();
@@ -137,6 +138,13 @@ export function QuizGuideDialog({ variant = 'outline' }: Props) {
                         {t('quiz.guide.prizes.title')}
                     </h3>
                     {steps('prizes', 3)}
+                </section>
+
+                <section className="space-y-2">
+                    <h3 className="font-semibold">
+                        {t('quiz.guide.end.title')}
+                    </h3>
+                    {steps('end', 4)}
                 </section>
             </DialogContent>
         </Dialog>

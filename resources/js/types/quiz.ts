@@ -156,3 +156,10 @@ export type QuizModeGame = {
     questionCount: number;
     started: boolean;
 };
+
+// Un evenement vers lequel copier les questions du jeu : nom et date seulement.
+export type QuizCopyTarget = {
+    id: number;
+    name: string;
+    startsAt: string | null;
+};
