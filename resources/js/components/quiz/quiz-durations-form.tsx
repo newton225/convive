@@ -1,37 +1,38 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { SubmitButton } from '@/components/submit-button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { useTranslation } from '@/hooks/use-translation';
 import { durations } from '@/routes/tenants/events/quiz';
 
 type Props = {
     tenantSlug: string;
     eventId: number;
-    rounds: { id: number; name: string }[];
+    // Les questions cochees dans les manches ; aucune : toutes les questions du jeu.
+    selectedIds: number[];
+    onClear: () => void;
 };
 
-const AllRounds = 'all';
-
 /**
- * La meme duree pour toutes les questions du jeu, ou pour celles d'une manche (decision du 2026-12-07).
- * Les questions deja jouees gardent la leur ; une question seule se regle dans son formulaire.
+ * La meme duree pour les questions cochees, d'une ou plusieurs manches, ou pour toutes (decision du
+ * 2026-12-07). Les questions deja jouees gardent la leur ; le serveur le garantit.
  */
-export function QuizDurationsForm({ tenantSlug, eventId, rounds }: Props) {
+export function QuizDurationsForm({
+    tenantSlug,
+    eventId,
+    selectedIds,
+    onClear,
+}: Props) {
     const { t } = useTranslation();
-    const [scope, setScope] = useState<string>(AllRounds);
+    const count = selectedIds.length;
 
     return (
-        <section className="space-y-3 rounded-xl bg-white p-5 dark:bg-neutral-900">
+        <section
+            className="sticky top-2 z-10 space-y-3 rounded-xl bg-white p-5 dark:bg-neutral-900"
+            data-test="quiz-durations"
+        >
             <div className="space-y-1">
                 <h2 className="font-semibold">
                     {t('quiz.editor.durations.title')}
@@ -43,42 +44,41 @@ export function QuizDurationsForm({ tenantSlug, eventId, rounds }: Props) {
             <Form
                 {...durations.form([tenantSlug, eventId])}
                 options={{ preserveScroll: true }}
+                onSuccess={onClear}
                 className="flex flex-wrap items-end gap-3"
                 data-test="quiz-durations-form"
             >
                 {({ errors, processing }) => (
                     <>
-                        <input
-                            type="hidden"
-                            name="quiz_round_id"
-                            value={scope === AllRounds ? '' : scope}
-                        />
-                        <div className="grid min-w-56 flex-1 gap-2">
-                            <Label htmlFor="quiz-durations-scope">
-                                {t('quiz.editor.durations.scope')}
-                            </Label>
-                            <Select value={scope} onValueChange={setScope}>
-                                <SelectTrigger
-                                    id="quiz-durations-scope"
-                                    data-test="quiz-durations-scope"
+                        {selectedIds.map((id) => (
+                            <input
+                                key={id}
+                                type="hidden"
+                                name="question_ids[]"
+                                value={id}
+                            />
+                        ))}
+                        <div className="flex min-w-56 flex-1 flex-wrap items-center gap-3 text-sm">
+                            <span data-test="quiz-durations-selected">
+                                {count === 0
+                                    ? t('quiz.editor.durations.none_selected')
+                                    : t('quiz.editor.durations.selected', {
+                                          count,
+                                      })}
+                            </span>
+                            {count > 0 ? (
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    className="px-0"
+                                    onClick={onClear}
+                                    data-test="quiz-durations-clear"
                                 >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={AllRounds}>
-                                        {t('quiz.editor.durations.all')}
-                                    </SelectItem>
-                                    {rounds.map((round) => (
-                                        <SelectItem
-                                            key={round.id}
-                                            value={String(round.id)}
-                                        >
-                                            {round.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.quiz_round_id} />
+                                    {t('quiz.editor.durations.clear')}
+                                </Button>
+                            ) : null}
+                            <InputError message={errors.question_ids} />
                         </div>
                         <div className="grid w-48 gap-2">
                             <Label htmlFor="quiz-durations-seconds" required>
@@ -97,7 +97,11 @@ export function QuizDurationsForm({ tenantSlug, eventId, rounds }: Props) {
                             <InputError message={errors.duration_seconds} />
                         </div>
                         <SubmitButton processing={processing}>
-                            {t('quiz.editor.durations.apply')}
+                            {count === 0
+                                ? t('quiz.editor.durations.apply_all')
+                                : t('quiz.editor.durations.apply_selected', {
+                                      count,
+                                  })}
                         </SubmitButton>
                     </>
                 )}

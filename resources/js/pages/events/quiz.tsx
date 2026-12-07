@@ -9,6 +9,7 @@ import { QuizRoundNameForm } from '@/components/quiz/quiz-round-name-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useQuizQuestionSelection } from '@/hooks/use-quiz-question-selection';
 import { translate, useTranslation } from '@/hooks/use-translation';
 import { can, Permission } from '@/lib/permissions';
 import { index as eventsIndex } from '@/routes/tenants/events';
@@ -32,6 +33,7 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
     const canManage = can(permissions, Permission.QuizManage);
     const canHost = can(permissions, Permission.QuizHost);
     const target: [string, number] = [tenant.slug, event.id];
+    const selection = useQuizQuestionSelection(quiz.rounds);
 
     const move = (index: number, direction: -1 | 1) => {
         const ids = quiz.rounds.map((round) => round.id);
@@ -119,7 +121,8 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
                     <QuizDurationsForm
                         tenantSlug={tenant.slug}
                         eventId={event.id}
-                        rounds={quiz.rounds}
+                        selectedIds={selection.selectedIds}
+                        onClear={selection.clear}
                     />
                 ) : null}
 
@@ -138,6 +141,7 @@ export default function EventQuiz({ tenant, event, permissions, quiz }: Props) {
                             eventId={event.id}
                             round={round}
                             canManage={canManage}
+                            selection={selection}
                             onMove={(direction) => move(index, direction)}
                             isFirst={index === 0}
                             isLast={index === quiz.rounds.length - 1}

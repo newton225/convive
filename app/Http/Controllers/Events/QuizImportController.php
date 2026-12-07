@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Events;
 
 use App\Actions\Quiz\ImportQuizQuestions;
+use App\Enums\AuditLogType;
 use App\Exports\QuizTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quiz\QuizImportRequest;
 use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\Tenant;
+use App\Support\Quiz\QuizAudit;
 use App\Support\Quiz\QuizImportRow;
 use App\Support\Quiz\QuizSpreadsheetParser;
 use App\Support\Quiz\QuizTextParser;
@@ -44,7 +46,14 @@ class QuizImportController extends Controller
      */
     public function confirm(QuizImportRequest $request, Tenant $tenant, Event $event, ImportQuizQuestions $import): RedirectResponse
     {
-        $count = $import->handle(Quiz::forEvent($event), $this->rows($request));
+        $rows = $this->rows($request);
+        $count = $import->handle(Quiz::forEvent($event), $rows);
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizQuestionsImported, [
+            'count' => $count,
+            'rounds' => array_values(array_unique(array_map(fn (QuizImportRow $row) => $row->round, $rows))),
+            'source' => $request->file('file') === null ? 'text' : 'file',
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.imported', ['count' => $count])]);
 

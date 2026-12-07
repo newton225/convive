@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Events;
 
 use App\Actions\Quiz\SetQuizDurations;
+use App\Enums\AuditLogType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quiz\UpdateQuizDurationsRequest;
 use App\Http\Requests\Quiz\UpdateQuizSettingsRequest;
 use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\Tenant;
+use App\Support\Quiz\QuizAudit;
 use App\Support\Quiz\QuizEditorPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +46,13 @@ class QuizController extends Controller
      */
     public function settings(UpdateQuizSettingsRequest $request, Tenant $tenant, Event $event): RedirectResponse
     {
-        Quiz::forEvent($event)->update(['requires_arrival' => $request->boolean('requires_arrival')]);
+        $quiz = Quiz::forEvent($event);
+        $before = (bool) $quiz->requires_arrival;
+        $quiz->update(['requires_arrival' => $request->boolean('requires_arrival')]);
+
+        if ($quiz->requires_arrival !== $before) {
+            QuizAudit::record($event, $request->user(), AuditLogType::QuizSettingsUpdated, ['requires_arrival' => $quiz->requires_arrival], ['requires_arrival' => $before]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.settings_saved')]);
 
@@ -52,13 +60,20 @@ class QuizController extends Controller
     }
 
     /**
-     * Give the same duration to every question not played yet, of the whole quiz or of one round.
+     * Give the same duration to every question not played yet, of the whole quiz or of the ticked ones.
      */
     public function durations(UpdateQuizDurationsRequest $request, Tenant $tenant, Event $event, SetQuizDurations $durations): RedirectResponse
     {
         $seconds = (int) $request->validated('duration_seconds');
-        $roundId = $request->validated('quiz_round_id');
-        $count = $durations->handle(Quiz::forEvent($event), $seconds, $roundId === null ? null : (int) $roundId);
+        $ids = $request->validated('question_ids');
+        $ids = is_array($ids) ? array_map('intval', $ids) : null;
+        $count = $durations->handle(Quiz::forEvent($event), $seconds, $ids);
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizDurationsUpdated, [
+            'duration_seconds' => $seconds,
+            'count' => $count,
+            'scope' => $ids === null ? 'all' : 'selection',
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('quiz.flash.durations_saved', $count, ['count' => $count, 'seconds' => $seconds])]);
 

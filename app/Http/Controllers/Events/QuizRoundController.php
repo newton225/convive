@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Events;
 
+use App\Enums\AuditLogType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quiz\ReorderQuizRoundsRequest;
 use App\Http\Requests\Quiz\SaveQuizRoundRequest;
@@ -9,7 +10,9 @@ use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\QuizRound;
 use App\Models\Tenant;
+use App\Support\Quiz\QuizAudit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -25,11 +28,13 @@ class QuizRoundController extends Controller
     {
         $quiz = Quiz::forEvent($event);
 
-        QuizRound::create([
+        $round = QuizRound::create([
             'quiz_id' => $quiz->id,
             'name' => trim((string) $request->validated('name')),
             'position' => (int) $quiz->rounds()->max('position') + 1,
         ]);
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizRoundCreated, ['name' => $round->name]);
 
         return $this->done('quiz.flash.round_created');
     }
@@ -38,12 +43,17 @@ class QuizRoundController extends Controller
     {
         self::ensureBelongsToEvent($round, $event);
 
+        $before = $round->name;
         $round->update(['name' => trim((string) $request->validated('name'))]);
+
+        if ($round->name !== $before) {
+            QuizAudit::record($event, $request->user(), AuditLogType::QuizRoundRenamed, ['name' => $round->name], ['name' => $before]);
+        }
 
         return $this->done('quiz.flash.round_saved');
     }
 
-    public function destroy(Tenant $tenant, Event $event, QuizRound $round): RedirectResponse
+    public function destroy(Request $request, Tenant $tenant, Event $event, QuizRound $round): RedirectResponse
     {
         Gate::authorize('manage', [Quiz::class, $tenant]);
         self::ensureBelongsToEvent($round, $event);
@@ -52,7 +62,10 @@ class QuizRoundController extends Controller
             throw ValidationException::withMessages(['round' => __('quiz.editor.errors.round_played')]);
         }
 
+        $questions = $round->questions()->count();
         $round->delete();
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizRoundDeleted, [], ['name' => $round->name, 'questions' => $questions]);
 
         return $this->done('quiz.flash.round_deleted');
     }
@@ -69,11 +82,15 @@ class QuizRoundController extends Controller
             throw ValidationException::withMessages(['ids' => __('quiz.editor.errors.reorder')]);
         }
 
+        $before = $quiz->rounds()->pluck('name')->all();
+
         DB::transaction(function () use ($ids) {
             foreach ($ids as $position => $id) {
                 QuizRound::whereKey($id)->update(['position' => $position + 1]);
             }
         });
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizRoundsReordered, ['rounds' => $quiz->rounds()->pluck('name')->all()], ['rounds' => $before]);
 
         return $this->done('quiz.flash.rounds_reordered');
     }

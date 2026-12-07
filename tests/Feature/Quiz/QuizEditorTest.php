@@ -217,25 +217,32 @@ class QuizEditorTest extends TestCase
         });
     }
 
-    public function test_la_duree_se_change_pour_une_seule_manche(): void
+    public function test_la_duree_se_change_pour_les_questions_cochees_de_plusieurs_manches(): void
     {
         ['tenant' => $tenant, 'owner' => $owner, 'event' => $event, 'quiz' => $quiz, 'round' => $round] = $this->editorScene();
-        [$inRound, $elsewhere] = $tenant->asCurrent(function () use ($quiz, $round) {
-            $second = QuizRound::factory()->create(['quiz_id' => $quiz->id, 'name' => 'Deuxieme', 'position' => 2]);
+        [$first, $second, $untouched, $played] = $tenant->asCurrent(function () use ($quiz, $round) {
+            $other = QuizRound::factory()->create(['quiz_id' => $quiz->id, 'name' => 'Deuxieme', 'position' => 2]);
 
             return [
                 QuizQuestion::factory()->single()->create(['quiz_round_id' => $round->id, 'duration_seconds' => 20]),
-                QuizQuestion::factory()->single()->create(['quiz_round_id' => $second->id, 'duration_seconds' => 20]),
+                QuizQuestion::factory()->single()->create(['quiz_round_id' => $other->id, 'duration_seconds' => 20]),
+                QuizQuestion::factory()->single()->create(['quiz_round_id' => $other->id, 'duration_seconds' => 20]),
+                QuizQuestion::factory()->single()->played()->create(['quiz_round_id' => $other->id, 'duration_seconds' => 20]),
             ];
         });
 
         $this->actingAs($owner)
-            ->put(route('tenants.events.quiz.durations', [$tenant, $event]), ['duration_seconds' => 30, 'quiz_round_id' => $round->id])
+            ->put(route('tenants.events.quiz.durations', [$tenant, $event]), [
+                'duration_seconds' => 30,
+                'question_ids' => [$first->id, $second->id, $played->id],
+            ])
             ->assertSessionHasNoErrors();
 
-        $tenant->asCurrent(function () use ($inRound, $elsewhere) {
-            $this->assertSame(30, $inRound->fresh()->duration_seconds);
-            $this->assertSame(20, $elsewhere->fresh()->duration_seconds);
+        $tenant->asCurrent(function () use ($first, $second, $untouched, $played) {
+            $this->assertSame(30, $first->fresh()->duration_seconds);
+            $this->assertSame(30, $second->fresh()->duration_seconds);
+            $this->assertSame(20, $untouched->fresh()->duration_seconds);
+            $this->assertSame(20, $played->fresh()->duration_seconds);
         });
     }
 
@@ -243,13 +250,18 @@ class QuizEditorTest extends TestCase
     {
         ['tenant' => $tenant, 'owner' => $owner, 'event' => $event] = $this->editorScene();
         $other = $this->quizEvent($tenant);
-        $foreignRound = $tenant->asCurrent(fn () => QuizRound::factory()->create(['quiz_id' => $this->quizFor($tenant, $other)->id]));
+        $foreign = $tenant->asCurrent(function () use ($tenant, $other) {
+            $round = QuizRound::factory()->create(['quiz_id' => $this->quizFor($tenant, $other)->id]);
+
+            return QuizQuestion::factory()->single()->create(['quiz_round_id' => $round->id, 'duration_seconds' => 20]);
+        });
         $host = $this->quizMember($tenant, [TenantPermission::EventsView, TenantPermission::QuizHost]);
         $url = route('tenants.events.quiz.durations', [$tenant, $event]);
 
         $this->actingAs($owner)->put($url, ['duration_seconds' => 4])->assertSessionHasErrors('duration_seconds');
         $this->actingAs($owner)->put($url, ['duration_seconds' => 121])->assertSessionHasErrors('duration_seconds');
-        $this->actingAs($owner)->put($url, ['duration_seconds' => 30, 'quiz_round_id' => $foreignRound->id])->assertSessionHasErrors('quiz_round_id');
+        $this->actingAs($owner)->put($url, ['duration_seconds' => 30, 'question_ids' => [$foreign->id]])->assertSessionHasErrors('question_ids');
+        $tenant->asCurrent(fn () => $this->assertSame(20, $foreign->fresh()->duration_seconds));
         $this->actingAs($host)->put($url, ['duration_seconds' => 30])->assertForbidden();
     }
 

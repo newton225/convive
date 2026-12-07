@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Events;
 
 use App\Actions\Quiz\SaveQuizQuestion;
+use App\Enums\AuditLogType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quiz\SaveQuizQuestionRequest;
 use App\Models\Event;
@@ -10,7 +11,9 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
 use App\Models\Tenant;
+use App\Support\Quiz\QuizAudit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -24,7 +27,9 @@ class QuizQuestionController extends Controller
     {
         QuizRoundController::ensureBelongsToEvent($round, $event);
 
-        $save->handle($round, $request->question());
+        $question = $save->handle($round, $request->question());
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizQuestionCreated, QuizAudit::question($question));
 
         return $this->done('quiz.flash.question_created');
     }
@@ -33,12 +38,15 @@ class QuizQuestionController extends Controller
     {
         self::ensureBelongsToEvent($question, $event);
 
-        $save->handle($question->round, $request->question(), $question);
+        $before = QuizAudit::question($question);
+        $saved = $save->handle($question->round, $request->question(), $question);
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizQuestionUpdated, QuizAudit::question($saved), $before);
 
         return $this->done('quiz.flash.question_saved');
     }
 
-    public function destroy(Tenant $tenant, Event $event, QuizQuestion $question): RedirectResponse
+    public function destroy(Request $request, Tenant $tenant, Event $event, QuizQuestion $question): RedirectResponse
     {
         Gate::authorize('manage', [Quiz::class, $tenant]);
         self::ensureBelongsToEvent($question, $event);
@@ -47,7 +55,10 @@ class QuizQuestionController extends Controller
             throw ValidationException::withMessages(['question' => __('quiz.editor.errors.played')]);
         }
 
+        $before = QuizAudit::question($question);
         $question->delete();
+
+        QuizAudit::record($event, $request->user(), AuditLogType::QuizQuestionDeleted, [], $before);
 
         return $this->done('quiz.flash.question_deleted');
     }

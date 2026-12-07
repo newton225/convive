@@ -2,13 +2,11 @@
 
 namespace App\Http\Requests\Quiz;
 
-use App\Models\Event;
-use App\Models\Quiz;
 use App\Models\QuizQuestion;
-use Illuminate\Validation\Rule;
 
 /**
- * Changer en une fois la duree des questions du jeu, ou d'une seule manche (decision du 2026-12-07).
+ * Changer en une fois la duree des questions du jeu, toutes ou celles qui ont ete cochees (decision du
+ * 2026-12-07). Que chaque question cochee appartienne bien a ce jeu se verifie dans `SetQuizDurations`.
  */
 class UpdateQuizDurationsRequest extends QuizRequest
 {
@@ -18,16 +16,14 @@ class UpdateQuizDurationsRequest extends QuizRequest
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, string>>
      */
     public function rules(): array
     {
-        $event = $this->route('event');
-        $quizId = $event instanceof Event ? Quiz::where('event_id', $event->id)->value('id') : null;
-
         return [
             'duration_seconds' => ['required', 'integer', 'between:'.QuizQuestion::MinDuration.','.QuizQuestion::MaxDuration],
-            'quiz_round_id' => ['nullable', 'integer', Rule::exists('quiz_rounds', 'id')->where('quiz_id', $quizId ?? 0)],
+            'question_ids' => ['nullable', 'array', 'min:1', 'max:1000'],
+            'question_ids.*' => ['integer', 'distinct'],
         ];
     }
 }

@@ -973,8 +973,11 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   « Mode jeu » du menu pour `quiz.host`, qui ne liste que les jeux prets (nom, date, nombre de questions) ; l'ecran
   d'animation y ramene. L'animateur projette son ecran : rien du back-office (montants, inscrits, preuves) ne doit
   y apparaitre. Une page ajoutee au parcours de l'animateur suit la meme regle.
-- **Duree** : par question, ou en une fois pour tout le jeu ou une manche (`SetQuizDurations`, decision du
-  2026-12-07) ; une question deja jouee garde la sienne.
+- **Duree** : par question, ou en une fois pour les questions cochees (une ou plusieurs manches) ou pour toutes
+  (`SetQuizDurations`, decision du 2026-12-07) ; une question deja jouee garde la sienne.
+- **La preparation est journalisee** (decision du 2026-12-07, `QuizAudit`) : reglage, manches (ajout, nom, ordre,
+  suppression), questions (ajout, modification avec l'avant et l'apres, suppression), import et durees. Toute
+  suppression passe par une confirmation qui nomme ce qui disparait.
 - **Langue des questions** : celle de la saisie, jamais traduite (decision du 2026-12-07). L'exemple de l'import est
   le meme dans les deux langues.
 
