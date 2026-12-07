@@ -553,7 +553,9 @@ les téléphones des invités dont le billet est passé à l'entrée (exigence q
 lever). Chaque personne du billet joue séparément. Un gagnant tiré au sort par question parmi les
 bonnes réponses, sans limite du nombre de gains par invité ; personne de juste, pas de gagnant ni de
 report. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
-animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot.
+animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot. Lancement
+depuis un mode jeu sans menu, qui n'affiche que les jeux prêts, pour projeter sans montrer les
+données de l'espace.
 
 ### Console d'exploitation (éditeur)
 
