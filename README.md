@@ -555,7 +555,10 @@ bonnes réponses, sans limite du nombre de gains par invité ; personne de juste
 report. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
 animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot. Lancement
 depuis un mode jeu sans menu, qui n'affiche que les jeux prêts, pour projeter sans montrer les
-données de l'espace.
+données de l'espace. Avant le jour J, une partie d'essai (décision du 2026-12-07) se répète avec des
+questions de démonstration, sur un événement publié : les téléphones la rejoignent par son QR avec un
+prénom, sans billet, aucun lot n'est remis, et le vrai jeu n'est jamais touché. Elle s'efface à tout
+moment.
 
 ### Console d'exploitation (éditeur)
 
