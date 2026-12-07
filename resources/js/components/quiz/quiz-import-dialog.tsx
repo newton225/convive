@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
 import InputError from '@/components/input-error';
 import { QuizFileFormatHelp } from '@/components/quiz/quiz-file-format-help';
+import { QuizImportPreviewRow } from '@/components/quiz/quiz-import-preview-row';
 import { QuizTextFormatHelp } from '@/components/quiz/quiz-text-format-help';
 import { SubmitButton } from '@/components/submit-button';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,6 @@ import { Label } from '@/components/ui/label';
 import {
     Table,
     TableBody,
-    TableCell,
     TableHead,
     TableHeader,
     TableRow,
@@ -135,47 +135,22 @@ export function QuizImportDialog({ tenantSlug, eventId }: Props) {
                                         {t('quiz.import.columns.prompt')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('quiz.import.columns.type')}
-                                    </TableHead>
-                                    <TableHead>
                                         {t('quiz.import.columns.answers')}
                                     </TableHead>
-                                    <TableHead>
-                                        {t('quiz.import.columns.errors')}
-                                    </TableHead>
+                                    {invalid.length > 0 ? (
+                                        <TableHead>
+                                            {t('quiz.import.columns.errors')}
+                                        </TableHead>
+                                    ) : null}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {previewRows.map((row) => (
-                                    <TableRow
+                                    <QuizImportPreviewRow
                                         key={`${row.line}-${row.prompt}`}
-                                        data-test="quiz-import-row"
-                                    >
-                                        <TableCell>{row.line}</TableCell>
-                                        <TableCell>{row.round}</TableCell>
-                                        <TableCell className="max-w-sm whitespace-normal">
-                                            {row.prompt}
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.type
-                                                ? t(`quiz.types.${row.type}`)
-                                                : ''}
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.options
-                                                .filter(
-                                                    (option) =>
-                                                        option.isCorrect,
-                                                )
-                                                .map((option) => option.label)
-                                                .join(', ')}
-                                        </TableCell>
-                                        <TableCell className="text-destructive max-w-xs whitespace-normal">
-                                            {row.errors
-                                                .map((error) => t(error))
-                                                .join(' ')}
-                                        </TableCell>
-                                    </TableRow>
+                                        row={row}
+                                        showProblems={invalid.length > 0}
+                                    />
                                 ))}
                             </TableBody>
                         </Table>
