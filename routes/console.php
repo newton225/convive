@@ -6,6 +6,7 @@ use App\Actions\Billing\ProcessOverdueSubscriptions;
 use App\Actions\Events\PurgeDeletedEvents;
 use App\Actions\Notifications\NotifyEventMilestones;
 use App\Actions\Notifications\NotifyUpcomingPurge;
+use App\Actions\Quiz\EndFinishedQuizzes;
 use App\Actions\Registrations\ExpireHolds;
 use App\Actions\Registrations\PruneRegistrationEventIps;
 use App\Actions\Registrations\PurgeRegistrations;
@@ -113,6 +114,14 @@ Schedule::call(function (NotifyUpcomingPurge $notify) {
             ->each(fn (Event $event) => $notify->handle($event)),
     ));
 })->hourly()->description('Warn the team a day before an automatic purge');
+
+/*
+ * Jeu de questions : un jeu fini que personne n'a clos se termine seul, pour que les invites aient leurs
+ * resultats (decision du 2026-12-08).
+ */
+Schedule::call(function (EndFinishedQuizzes $end) {
+    Tenant::query()->each(fn (Tenant $tenant) => $tenant->asCurrent(fn () => $end->handle()));
+})->everyFiveMinutes()->description('End finished quiz games nobody closed');
 
 /*
  * Fin d'un evenement et date limite d'inscription atteinte (decision du 2026-10-12) : l'equipe est

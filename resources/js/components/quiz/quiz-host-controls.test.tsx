@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { QuizPhaseValue } from '@/types';
 import { QuizHostControls } from './quiz-host-controls';
@@ -73,5 +73,30 @@ describe('QuizHostControls', () => {
         expect(
             screen.getByRole('button', { name: 'quiz.host.reveal_in' }),
         ).toHaveProperty('disabled', true);
+    });
+
+    it('retient la sortie une fois toutes les questions jouees', () => {
+        const onLeave = vi.fn();
+        render(
+            <QuizHostControls
+                phase="drawn"
+                remaining={0}
+                correctCount={1}
+                processing={false}
+                revealWait={0}
+                winnersUrl="/gagnants"
+                gameModeUrl="/mode"
+                canShowQr
+                onShowQr={vi.fn()}
+                onGesture={vi.fn()}
+                onHide={vi.fn()}
+                onLeave={onLeave}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('quiz.host.game_mode'));
+        fireEvent.click(screen.getByText('quiz.editor.winners_link'));
+
+        expect(onLeave.mock.calls).toEqual([['/mode'], ['/gagnants']]);
     });
 });

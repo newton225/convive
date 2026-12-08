@@ -44,6 +44,8 @@ type Props = {
     onShowQr: () => void;
     onGesture: (gesture: QuizHostGesture) => void;
     onHide: () => void;
+    // Jeu fini mais pas termine : la sortie passe par une confirmation au lieu de suivre le lien.
+    onLeave?: (url: string) => void;
 };
 
 /**
@@ -63,10 +65,17 @@ export function QuizHostControls({
     onShowQr,
     onGesture,
     onHide,
+    onLeave,
 }: Props) {
     const { t } = useTranslation();
     const [confirmEnd, setConfirmEnd] = useState(false);
     const canOpen = (phase === 'idle' || phase === 'drawn') && remaining > 0;
+    const leave = (url: string) => (event: { preventDefault: () => void }) => {
+        if (onLeave) {
+            event.preventDefault();
+            onLeave(url);
+        }
+    };
 
     return (
         <div
@@ -145,6 +154,7 @@ export function QuizHostControls({
                     <Button variant="secondary" asChild>
                         <Link
                             href={gameModeUrl}
+                            onClick={leave(gameModeUrl)}
                             data-test="quiz-game-mode-link"
                         >
                             <Gamepad2 aria-hidden="true" />
@@ -154,7 +164,11 @@ export function QuizHostControls({
                 ) : null}
                 {winnersUrl ? (
                     <Button variant="secondary" asChild>
-                        <Link href={winnersUrl} data-test="quiz-winners-link">
+                        <Link
+                            href={winnersUrl}
+                            onClick={leave(winnersUrl)}
+                            data-test="quiz-winners-link"
+                        >
                             <Trophy aria-hidden="true" />
                             {t('quiz.editor.winners_link')}
                         </Link>
@@ -180,7 +194,8 @@ export function QuizHostControls({
                 </Button>
                 {phase === 'ended' ? null : remaining === 0 ? (
                     <Button
-                        variant="destructive"
+                        size="lg"
+                        className="animate-pulse bg-white font-semibold text-black hover:bg-white/90 motion-reduce:animate-none"
                         disabled={processing}
                         onClick={() => setConfirmEnd(true)}
                         data-test="quiz-end"

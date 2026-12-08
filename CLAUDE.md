@@ -989,6 +989,10 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   questions dont le gagnant a ete designe y figurent (leur reponse a ete affichee). Acces par le cookie ou par le
   lien signe du billet, **pendant 3 heures apres la fin du jeu** (`Quiz::ResultsVisibleHours`),
   puis plus rien.
+- **Fin du jeu** (decision du 2026-12-08) : toutes les questions jouees et designees, l'ecran invite a terminer ;
+  sortir par « Mode jeu » ou « Gagnants » propose « Terminer et quitter » ou « Rester » (fermer l'onglet n'a que le
+  message du navigateur). Oublie, le jeu se termine seul apres 30 minutes (`EndFinishedQuizzes`, tache planifiee).
+  Tant qu'il reste des questions, jamais.
 - **Remise a zero apres des essais** (decision du 2026-12-08) : `php artisan convive:quiz-reset {organisation} {evenement}`
   (simulation sans `--force`), sur le serveur seulement, jamais depuis l'interface. Efface joueurs, reponses,
   tirages et lots remis, rend les questions non jouees et le jeu a l'attente ; manches, questions et journal

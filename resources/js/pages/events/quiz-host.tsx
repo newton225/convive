@@ -91,6 +91,8 @@ export default function QuizHost({
     const [controlsVisible, setControlsVisible] = useState(true);
     const [qrOpen, setQrOpen] = useState(false);
     const [confirmStart, setConfirmStart] = useState(false);
+    // L'adresse visee quand l'animateur veut sortir d'un jeu fini mais pas termine.
+    const [leavingTo, setLeavingTo] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
 
     useEffect(() => {
@@ -166,6 +168,45 @@ export default function QuizHost({
                   ) / 1000,
               )
             : 0;
+
+    // Toutes les questions jouees et le dernier gagnant designe, mais le jeu pas termine : les invites
+    // n'ont pas encore leurs resultats.
+    const finishedNotEnded =
+        current.phase === 'drawn' && current.remaining === 0;
+
+    // Fermer ou recharger la page : le navigateur n'autorise que son propre message.
+    useEffect(() => {
+        if (!finishedNotEnded) {
+            return;
+        }
+
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener('beforeunload', warn);
+
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [finishedNotEnded]);
+
+    const endAndLeave = () => {
+        const url = leavingTo;
+
+        if (url === null) {
+            return;
+        }
+
+        router.post(
+            (rehearsal ? rehearsalGestures : gestures).end(target).url,
+            {},
+            {
+                preserveState: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: () => {
+                    setLeavingTo(null);
+                    router.visit(url);
+                },
+            },
+        );
+    };
 
     // Bouton et barre d'espace passent par ici : la premiere question du vrai jeu se confirme.
     const requestGesture = useCallback(
@@ -510,6 +551,14 @@ export default function QuizHost({
                             )}
                         </QuizQuestionIntro>
                     )}
+                    {finishedNotEnded ? (
+                        <p
+                            className="max-w-3xl rounded-xl bg-white px-6 py-4 text-center text-2xl font-semibold text-[var(--brand-primary)]"
+                            data-test="quiz-host-finish"
+                        >
+                            {t('quiz.host.finish_prompt')}
+                        </p>
+                    ) : null}
                 </main>
 
                 {joinQr ? (
@@ -521,6 +570,18 @@ export default function QuizHost({
                         url={joinUrl}
                     />
                 ) : null}
+
+                <ConfirmActionDialog
+                    open={leavingTo !== null}
+                    onOpenChange={(open) => (open ? null : setLeavingTo(null))}
+                    title={t('quiz.host.leave_confirm.title')}
+                    description={t('quiz.host.leave_confirm.description')}
+                    confirmLabel={t('quiz.host.leave_confirm.confirm')}
+                    cancelLabel={t('quiz.host.leave_confirm.stay')}
+                    processing={processing}
+                    testId="quiz-leave-confirm"
+                    onConfirm={endAndLeave}
+                />
 
                 <ConfirmActionDialog
                     open={confirmStart}
@@ -557,6 +618,9 @@ export default function QuizHost({
                             onShowQr={() => setQrOpen(true)}
                             onGesture={requestGesture}
                             onHide={() => setControlsVisible(false)}
+                            onLeave={
+                                finishedNotEnded ? setLeavingTo : undefined
+                            }
                         />
                         <div className="flex flex-wrap items-center gap-3">
                             <p className="text-sm opacity-70">

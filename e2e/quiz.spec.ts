@@ -551,6 +551,11 @@ test('terminer le jeu : ecran, telephones, billets et mode jeu le prennent en co
 
     await host.reload();
     await expect(host.getByTestId('quiz-more')).toHaveCount(0);
+    // Jeu fini : l'ecran invite a terminer, et sortir sans le faire est retenu.
+    await expect(host.getByTestId('quiz-host-finish')).toBeVisible();
+    await host.getByTestId('quiz-winners-link').click();
+    await expect(host.getByTestId('quiz-leave-confirm')).toBeVisible();
+    await host.getByRole('button', { name: 'Rester' }).click();
     await host.getByTestId('quiz-end').click();
     await expect(host.getByRole('dialog')).toBeVisible();
     await host.getByTestId('quiz-end-confirm').click();
