@@ -62,7 +62,7 @@ export default defineConfig({
         {
             command: 'php artisan reverb:start',
             cwd: '.',
-            url: `http://localhost:${process.env.REVERB_PORT ?? '8080'}/up`,
+            url: `http://localhost:${process.env.REVERB_PORT ?? '28417'}/up`,
             env: environment,
             reuseExistingServer: true,
             timeout: 60_000,
