@@ -57,6 +57,12 @@ rejoindre de nouveau. La partie d'essai n'est pas concernée.
 **Cette remise à zéro ne s'annule pas.** Après la vraie soirée, elle effacerait les gagnants : ne la lancer
 que pour des essais.
 
+## Les résultats des invités
+
+Après « Terminer le jeu », chaque invité revoit ses gains et ses réponses pendant **3 heures**, sur son
+téléphone ou par le bouton « Voir mes résultats » de son billet. La page « Gagnants » de l'organisation
+reste, elle, consultable sans limite.
+
 ## Essayer sans toucher au vrai jeu
 
 Page du jeu, encadré « Partie d'essai » :

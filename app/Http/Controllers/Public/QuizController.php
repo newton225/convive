@@ -202,7 +202,7 @@ class QuizController extends Controller
      */
     private function history(Request $request, Event $event, Quiz $quiz, ?QuizPlayer $player): ?array
     {
-        if ($quiz->phase !== QuizPhase::Ended) {
+        if (! $quiz->resultsAreVisible()) {
             return null;
         }
 

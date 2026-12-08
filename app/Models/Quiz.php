@@ -46,6 +46,11 @@ class Quiz extends Model
     public const GraceSeconds = 2;
 
     /**
+     * Combien d'heures apres la fin du jeu les joueurs revoient leurs resultats (decision du 2026-12-08).
+     */
+    public const ResultsVisibleHours = 3;
+
+    /**
      * D'ou viennent les questions d'une partie d'essai.
      */
     public const SourceReal = 'real';
@@ -140,6 +145,16 @@ class Quiz extends Model
     public function players(): HasMany
     {
         return $this->hasMany(QuizPlayer::class);
+    }
+
+    /**
+     * Determine whether players may still read their results : jeu termine depuis peu.
+     */
+    public function resultsAreVisible(): bool
+    {
+        return $this->phase === QuizPhase::Ended
+            && $this->ended_at !== null
+            && now()->lessThanOrEqualTo($this->ended_at->copy()->addHours(self::ResultsVisibleHours));
     }
 
     /**

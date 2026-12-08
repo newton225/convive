@@ -10,7 +10,8 @@ use App\Models\Ticket;
 /**
  * Le bouton « Jouer » d'un billet, le meme sur la page du billet seul et sur la page du dossier : son
  * adresse, et si la consigne doit parler du passage a l'entree. Adresse nulle tant que l'evenement n'a
- * pas de jeu avec des questions. Une fois le jeu termine, elle mene a « Mes resultats ».
+ * pas de jeu avec des questions. Une fois le jeu termine, elle mene a « Mes resultats » tant qu'ils sont
+ * consultables, puis disparait.
  */
 final class QuizPlayLink
 {
@@ -21,7 +22,7 @@ final class QuizPlayLink
     {
         $quiz = Quiz::existingFor($event);
 
-        if ($quiz === null || ! $quiz->questions()->exists()) {
+        if ($quiz === null || ! $quiz->questions()->exists() || ($quiz->phase === QuizPhase::Ended && ! $quiz->resultsAreVisible())) {
             return ['quizUrl' => null, 'quizRequiresArrival' => false, 'quizEnded' => false];
         }
 

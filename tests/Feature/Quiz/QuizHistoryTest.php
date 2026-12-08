@@ -42,6 +42,7 @@ class QuizHistoryTest extends TestCase
     {
         parent::setUp();
 
+        $this->freezeSecond();
         EventBus::fake([QuizStateChanged::class]);
         $this->tenant = $this->quizTenant();
         $this->event = $this->quizEvent($this->tenant);
@@ -112,6 +113,21 @@ class QuizHistoryTest extends TestCase
         $this->open("?ticket={$this->ticket->id}&signature=faux")
             ->assertInertia(fn ($page) => $page->where('history', null));
         $this->open()->assertInertia(fn ($page) => $page->where('history', null));
+    }
+
+    public function test_les_resultats_ne_sont_plus_montres_trois_heures_apres_la_fin(): void
+    {
+        $this->endGame();
+        $shareUrl = $this->tenant->asCurrent(fn () => $this->ticket->load('registration.event')->shareUrl());
+        $query = "?ticket={$this->ticket->id}&signature={$this->ticket->shareSignature()}";
+
+        $this->travel(3)->hours();
+        $this->open($query)->assertInertia(fn ($page) => $page->where('history.wins', [1]));
+
+        $this->travel(1)->minutes();
+        $this->open($query)->assertInertia(fn ($page) => $page->where('history', null));
+        $this->open(device: $this->device)->assertInertia(fn ($page) => $page->where('history', null));
+        $this->get((string) $shareUrl)->assertInertia(fn ($page) => $page->where('quizUrl', null));
     }
 
     public function test_le_billet_garde_un_acces_aux_resultats_apres_la_fin(): void
