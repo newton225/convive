@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { MotionConfig, motion } from 'framer-motion';
 import { Eye, FlaskConical, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
@@ -11,6 +12,7 @@ import {
     type QuizHostGesture,
 } from '@/components/quiz/quiz-host-controls';
 import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
+import { QuizQuestionIntro } from '@/components/quiz/quiz-question-intro';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
@@ -250,257 +252,291 @@ export default function QuizHost({
     const revealed = current.correctOptionIds !== null;
 
     return (
-        <div
-            className="flex min-h-screen flex-col bg-[var(--brand-primary)] p-8 text-white"
-            data-test="quiz-host"
-        >
-            <BrandColorStyle colors={event.colors} />
-            <Head title={t('quiz.host.title')} />
+        <MotionConfig reducedMotion="user">
+            <div
+                className="flex min-h-screen flex-col bg-[var(--brand-primary)] p-8 text-white"
+                data-test="quiz-host"
+            >
+                <BrandColorStyle colors={event.colors} />
+                <Head title={t('quiz.host.title')} />
 
-            <header className="flex items-center gap-4">
-                {logoUrl ? (
-                    <img
-                        src={logoUrl}
-                        alt={tenant.displayName}
-                        className="h-14 rounded bg-white/90 object-contain p-1"
-                    />
-                ) : null}
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-2xl font-semibold">
-                        {event.name}
-                    </p>
-                    {rehearsal ? (
-                        <p
-                            className="flex items-center gap-2 text-lg font-semibold"
-                            data-test="quiz-host-rehearsal"
-                        >
-                            <FlaskConical
-                                className="size-5"
-                                aria-hidden="true"
-                            />
-                            {t('quiz.rehearsal.banner')}
-                        </p>
+                <header className="flex items-center gap-4">
+                    {logoUrl ? (
+                        <img
+                            src={logoUrl}
+                            alt={tenant.displayName}
+                            className="h-14 rounded bg-white/90 object-contain p-1"
+                        />
                     ) : null}
-                    {question ? (
-                        <p className="text-lg opacity-80">
-                            {t('quiz.host.round', {
-                                position: question.roundPosition,
-                                name: question.roundName,
-                            })}
-                            {' · '}
-                            {t('quiz.host.question', {
-                                position: question.position,
-                                total: question.total,
-                            })}
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-2xl font-semibold">
+                            {event.name}
                         </p>
-                    ) : null}
-                </div>
-                {!connected ? (
-                    <p
-                        className="flex items-center gap-2 rounded bg-black/40 px-3 py-2"
-                        data-test="quiz-host-offline"
-                    >
-                        <WifiOff className="size-5" aria-hidden="true" />
-                        {t('quiz.host.connection_lost')}
-                    </p>
-                ) : null}
-                {joinQr &&
-                current.phase !== 'idle' &&
-                current.phase !== 'ended' ? (
-                    <img
-                        src={joinQr}
-                        alt={t('quiz.host.scan_to_play')}
-                        className="size-56 shrink-0 rounded bg-white p-1"
-                    />
-                ) : null}
-            </header>
-
-            <main className="flex flex-1 flex-col items-center justify-center gap-10 py-8">
-                {current.phase === 'ended' ? (
-                    <p
-                        className="text-6xl font-semibold"
-                        data-test="quiz-host-ended"
-                    >
-                        {t('quiz.host.ended')}
-                    </p>
-                ) : current.phase === 'idle' || question === null ? (
-                    <div
-                        className="flex flex-col items-center gap-6 text-center"
-                        data-test="quiz-host-waiting"
-                    >
-                        <p className="text-5xl font-semibold">
-                            {t('quiz.host.waiting')}
-                        </p>
-                        {joinQr ? (
-                            <>
-                                <img
-                                    src={joinQr}
-                                    alt={t('quiz.host.scan_to_play')}
-                                    className="size-72 rounded-lg bg-white p-2"
+                        {rehearsal ? (
+                            <p
+                                className="flex items-center gap-2 text-lg font-semibold"
+                                data-test="quiz-host-rehearsal"
+                            >
+                                <FlaskConical
+                                    className="size-5"
+                                    aria-hidden="true"
                                 />
-                                <p className="text-3xl font-semibold">
-                                    {t('quiz.host.scan_to_play')}
-                                </p>
-                                <p className="max-w-2xl text-xl opacity-90">
-                                    {t('quiz.host.scan_help')}
-                                </p>
-                                {joinUrl ? (
-                                    <p className="text-lg opacity-70">
-                                        {joinUrl}
-                                    </p>
-                                ) : null}
-                            </>
+                                {t('quiz.rehearsal.banner')}
+                            </p>
+                        ) : null}
+                        {question ? (
+                            <p className="text-lg opacity-80">
+                                {t('quiz.host.round', {
+                                    position: question.roundPosition,
+                                    name: question.roundName,
+                                })}
+                                {' · '}
+                                {t('quiz.host.question', {
+                                    position: question.position,
+                                    total: question.total,
+                                })}
+                            </p>
                         ) : null}
                     </div>
-                ) : (
-                    <>
-                        <h1
-                            className="max-w-5xl text-center text-5xl leading-tight font-semibold"
-                            data-test="quiz-host-prompt"
+                    {!connected ? (
+                        <p
+                            className="flex items-center gap-2 rounded bg-black/40 px-3 py-2"
+                            data-test="quiz-host-offline"
                         >
-                            {question.prompt}
-                        </h1>
-
-                        {current.phase === 'drawn' ? (
-                            <QuizDrawReel
-                                winner={current.winner}
-                                eligibleCount={current.eligibleCount}
-                                drawKey={question.id}
-                            />
-                        ) : (
-                            <>
-                                <div className="grid w-full max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4">
-                                    {question.options.map((option) => {
-                                        const isCorrect =
-                                            revealed &&
-                                            (
-                                                current.correctOptionIds ?? []
-                                            ).includes(option.id);
-
-                                        return (
-                                            <div
-                                                key={option.id}
-                                                className={cn(
-                                                    'flex items-center gap-4 rounded-xl px-6 py-5 text-3xl transition-opacity duration-300',
-                                                    isCorrect
-                                                        ? 'bg-white text-[var(--brand-primary)]'
-                                                        : 'bg-white/15',
-                                                    revealed &&
-                                                        !isCorrect &&
-                                                        'opacity-40',
-                                                )}
-                                                data-test={`quiz-host-option-${option.label}`}
-                                                data-correct={
-                                                    isCorrect
-                                                        ? 'true'
-                                                        : undefined
-                                                }
-                                            >
-                                                <span className="font-semibold">
-                                                    {option.label.slice(0, 1)}
-                                                </span>
-                                                <span>{option.text}</span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className="w-full max-w-md">
-                                    {current.phase === 'open' &&
-                                    question.closesAt ? (
-                                        <QuizCountdown
-                                            closesAt={question.closesAt}
-                                            openedSeconds={
-                                                question.durationSeconds
-                                            }
-                                            serverNow={current.serverNow}
-                                            receivedAt={live.receivedAt}
-                                            size="screen"
-                                        />
-                                    ) : null}
-                                    <p
-                                        className="mt-4 text-center text-2xl"
-                                        data-test="quiz-host-count"
-                                    >
-                                        {revealed
-                                            ? t('quiz.host.correct_count', {
-                                                  count:
-                                                      current.correctCount ?? 0,
-                                              })
-                                            : t('quiz.host.answers_count', {
-                                                  count: answerCount,
-                                              })}
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </>
-                )}
-            </main>
-
-            {joinQr ? (
-                // Une question qui s'ouvre referme le QR agrandi.
-                <QuizQrDialog
-                    open={qrOpen && canShowQr}
-                    onOpenChange={setQrOpen}
-                    qr={joinQr}
-                    url={joinUrl}
-                />
-            ) : null}
-
-            <ConfirmActionDialog
-                open={confirmStart}
-                onOpenChange={setConfirmStart}
-                title={t('quiz.host.start_confirm.title')}
-                description={t('quiz.host.start_confirm.description', {
-                    event: event.name,
-                    count: current.remaining,
-                })}
-                confirmLabel={t('quiz.host.start_confirm.confirm')}
-                processing={processing}
-                testId="quiz-start-confirm"
-                onConfirm={() => {
-                    setConfirmStart(false);
-                    play('openNext');
-                }}
-            />
-
-            {controlsVisible ? (
-                <footer className="space-y-2">
-                    <QuizHostControls
-                        phase={current.phase}
-                        remaining={current.remaining}
-                        correctCount={current.correctCount}
-                        revealWait={revealWait}
-                        processing={processing}
-                        winnersUrl={rehearsal ? null : winners(target).url}
-                        gameModeUrl={
-                            canOpenGameMode ? quizMode(tenant.slug).url : null
-                        }
-                        canShowQr={canShowQr}
-                        onShowQr={() => setQrOpen(true)}
-                        onGesture={requestGesture}
-                        onHide={() => setControlsVisible(false)}
-                    />
-                    <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-sm opacity-70">
-                            {t('quiz.host.shortcuts')}
+                            <WifiOff className="size-5" aria-hidden="true" />
+                            {t('quiz.host.connection_lost')}
                         </p>
-                        <QuizGuideDialog variant="secondary" />
-                    </div>
-                </footer>
-            ) : (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="fixed right-4 bottom-4 text-white/40 hover:text-white"
-                    aria-label={t('quiz.host.show_controls')}
-                    onClick={() => setControlsVisible(true)}
-                    data-test="quiz-show-controls"
-                >
-                    <Eye aria-hidden="true" />
-                </Button>
-            )}
-        </div>
+                    ) : null}
+                    {joinQr &&
+                    current.phase !== 'idle' &&
+                    current.phase !== 'ended' ? (
+                        <img
+                            src={joinQr}
+                            alt={t('quiz.host.scan_to_play')}
+                            className="size-56 shrink-0 rounded bg-white p-1"
+                        />
+                    ) : null}
+                </header>
+
+                <main className="flex flex-1 flex-col items-center justify-center gap-10 py-8">
+                    {current.phase === 'ended' ? (
+                        <p
+                            className="text-6xl font-semibold"
+                            data-test="quiz-host-ended"
+                        >
+                            {t('quiz.host.ended')}
+                        </p>
+                    ) : current.phase === 'idle' || question === null ? (
+                        <div
+                            className="flex flex-col items-center gap-6 text-center"
+                            data-test="quiz-host-waiting"
+                        >
+                            <p className="text-5xl font-semibold">
+                                {t('quiz.host.waiting')}
+                            </p>
+                            {joinQr ? (
+                                <>
+                                    <img
+                                        src={joinQr}
+                                        alt={t('quiz.host.scan_to_play')}
+                                        className="size-72 rounded-lg bg-white p-2"
+                                    />
+                                    <p className="text-3xl font-semibold">
+                                        {t('quiz.host.scan_to_play')}
+                                    </p>
+                                    <p className="max-w-2xl text-xl opacity-90">
+                                        {t('quiz.host.scan_help')}
+                                    </p>
+                                    {joinUrl ? (
+                                        <p className="text-lg opacity-70">
+                                            {joinUrl}
+                                        </p>
+                                    ) : null}
+                                </>
+                            ) : null}
+                        </div>
+                    ) : (
+                        <QuizQuestionIntro
+                            key={question.id}
+                            question={question}
+                        >
+                            <h1
+                                className="max-w-5xl text-center text-5xl leading-tight font-semibold"
+                                data-test="quiz-host-prompt"
+                            >
+                                {question.prompt}
+                            </h1>
+
+                            {current.phase === 'drawn' ? (
+                                <QuizDrawReel
+                                    winner={current.winner}
+                                    eligibleCount={current.eligibleCount}
+                                    drawKey={question.id}
+                                />
+                            ) : (
+                                <>
+                                    <div className="grid w-full max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4">
+                                        {question.options.map(
+                                            (option, index) => {
+                                                const isCorrect =
+                                                    revealed &&
+                                                    (
+                                                        current.correctOptionIds ??
+                                                        []
+                                                    ).includes(option.id);
+
+                                                return (
+                                                    <motion.div
+                                                        key={option.id}
+                                                        initial={{
+                                                            opacity: 0,
+                                                            y: 12,
+                                                        }}
+                                                        animate={{
+                                                            opacity:
+                                                                revealed &&
+                                                                !isCorrect
+                                                                    ? 0.4
+                                                                    : 1,
+                                                            y: 0,
+                                                            scale: isCorrect
+                                                                ? 1.04
+                                                                : 1,
+                                                        }}
+                                                        transition={{
+                                                            duration: 0.3,
+                                                            delay: revealed
+                                                                ? 0
+                                                                : index * 0.07,
+                                                        }}
+                                                        className={cn(
+                                                            'flex items-center gap-4 rounded-xl px-6 py-5 text-3xl',
+                                                            isCorrect
+                                                                ? 'bg-white text-[var(--brand-primary)]'
+                                                                : 'bg-white/15',
+                                                        )}
+                                                        data-test={`quiz-host-option-${option.label}`}
+                                                        data-correct={
+                                                            isCorrect
+                                                                ? 'true'
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        <span className="font-semibold">
+                                                            {option.label.slice(
+                                                                0,
+                                                                1,
+                                                            )}
+                                                        </span>
+                                                        <span>
+                                                            {option.text}
+                                                        </span>
+                                                    </motion.div>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+
+                                    <div className="w-full max-w-md">
+                                        {current.phase === 'open' &&
+                                        question.closesAt ? (
+                                            <QuizCountdown
+                                                closesAt={question.closesAt}
+                                                openedSeconds={
+                                                    question.durationSeconds
+                                                }
+                                                serverNow={current.serverNow}
+                                                receivedAt={live.receivedAt}
+                                                size="screen"
+                                            />
+                                        ) : null}
+                                        <p
+                                            className="mt-4 text-center text-2xl"
+                                            data-test="quiz-host-count"
+                                        >
+                                            {revealed
+                                                ? t('quiz.host.correct_count', {
+                                                      count:
+                                                          current.correctCount ??
+                                                          0,
+                                                  })
+                                                : t('quiz.host.answers_count', {
+                                                      count: answerCount,
+                                                  })}
+                                        </p>
+                                    </div>
+                                </>
+                            )}
+                        </QuizQuestionIntro>
+                    )}
+                </main>
+
+                {joinQr ? (
+                    // Une question qui s'ouvre referme le QR agrandi.
+                    <QuizQrDialog
+                        open={qrOpen && canShowQr}
+                        onOpenChange={setQrOpen}
+                        qr={joinQr}
+                        url={joinUrl}
+                    />
+                ) : null}
+
+                <ConfirmActionDialog
+                    open={confirmStart}
+                    onOpenChange={setConfirmStart}
+                    title={t('quiz.host.start_confirm.title')}
+                    description={t('quiz.host.start_confirm.description', {
+                        event: event.name,
+                        count: current.remaining,
+                    })}
+                    confirmLabel={t('quiz.host.start_confirm.confirm')}
+                    processing={processing}
+                    testId="quiz-start-confirm"
+                    onConfirm={() => {
+                        setConfirmStart(false);
+                        play('openNext');
+                    }}
+                />
+
+                {controlsVisible ? (
+                    <footer className="space-y-2">
+                        <QuizHostControls
+                            phase={current.phase}
+                            remaining={current.remaining}
+                            correctCount={current.correctCount}
+                            revealWait={revealWait}
+                            processing={processing}
+                            winnersUrl={rehearsal ? null : winners(target).url}
+                            gameModeUrl={
+                                canOpenGameMode
+                                    ? quizMode(tenant.slug).url
+                                    : null
+                            }
+                            canShowQr={canShowQr}
+                            onShowQr={() => setQrOpen(true)}
+                            onGesture={requestGesture}
+                            onHide={() => setControlsVisible(false)}
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-sm opacity-70">
+                                {t('quiz.host.shortcuts')}
+                            </p>
+                            <QuizGuideDialog variant="secondary" />
+                        </div>
+                    </footer>
+                ) : (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="fixed right-4 bottom-4 text-white/40 hover:text-white"
+                        aria-label={t('quiz.host.show_controls')}
+                        onClick={() => setControlsVisible(true)}
+                        data-test="quiz-show-controls"
+                    >
+                        <Eye aria-hidden="true" />
+                    </Button>
+                )}
+            </div>
+        </MotionConfig>
     );
 }

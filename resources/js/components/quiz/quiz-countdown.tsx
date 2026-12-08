@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { remainingMs } from '@/lib/quiz-clock';
@@ -23,6 +24,7 @@ export function QuizCountdown({
     receivedAt,
     size = 'phone',
 }: Props) {
+    const reduceMotion = useReducedMotion();
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -37,16 +39,25 @@ export function QuizCountdown({
 
     return (
         <div className="space-y-2" data-test="quiz-countdown">
-            <p
+            <motion.p
+                // Une pulsation par seconde dans les cinq dernieres : la cle la rejoue.
+                key={seconds <= 5 ? seconds : 'calm'}
                 className={cn(
                     'text-center font-semibold tabular-nums',
                     size === 'screen' ? 'text-7xl' : 'text-4xl',
                     seconds <= 5 && 'text-destructive',
                 )}
+                initial={
+                    reduceMotion || seconds > 5 || seconds === 0
+                        ? false
+                        : { scale: 1.35 }
+                }
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
                 aria-live={seconds <= 5 ? 'polite' : 'off'}
             >
                 {seconds}
-            </p>
+            </motion.p>
             <Progress value={Math.min(100, share)} aria-hidden="true" />
         </div>
     );

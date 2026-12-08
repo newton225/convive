@@ -1,8 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { MotionConfig, motion } from 'framer-motion';
 import { PartyPopper, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { QuizAnswerRecap } from '@/components/quiz/quiz-answer-recap';
+import { QuizConfetti } from '@/components/quiz/quiz-confetti';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
@@ -281,6 +283,7 @@ export default function PublicQuiz({
                     data-test="quiz-won"
                 >
                     <CardContent className="space-y-3 py-8 text-center">
+                        <QuizConfetti />
                         <PartyPopper
                             className="mx-auto size-12"
                             aria-hidden="true"
@@ -338,47 +341,57 @@ export default function PublicQuiz({
     };
 
     return (
-        <div className="bg-background flex min-h-screen flex-col items-center p-4">
-            <BrandColorStyle colors={event.colors} />
-            <Head title={t('quiz.guest.title')} />
+        <MotionConfig reducedMotion="user">
+            <div className="bg-background flex min-h-screen flex-col items-center p-4">
+                <BrandColorStyle colors={event.colors} />
+                <Head title={t('quiz.guest.title')} />
 
-            <main className="w-full max-w-md space-y-6 pt-8">
-                <header className="space-y-1 text-center">
-                    {tenant.logoUrl ? (
-                        <img
-                            src={tenant.logoUrl}
-                            alt={tenant.displayName}
-                            className="mx-auto h-10 object-contain"
-                        />
+                <main className="w-full max-w-md space-y-6 pt-8">
+                    <header className="space-y-1 text-center">
+                        {tenant.logoUrl ? (
+                            <img
+                                src={tenant.logoUrl}
+                                alt={tenant.displayName}
+                                className="mx-auto h-10 object-contain"
+                            />
+                        ) : null}
+                        <h1 className="text-xl font-semibold">{event.name}</h1>
+                        {player ? (
+                            <p
+                                className="text-muted-foreground text-sm"
+                                data-test="quiz-playing-as"
+                            >
+                                {rehearsal
+                                    ? t('quiz.rehearsal.guest.playing_as', {
+                                          name: player.name,
+                                      })
+                                    : t('quiz.guest.playing_as', {
+                                          name: player.name,
+                                      })}
+                            </p>
+                        ) : null}
+                    </header>
+
+                    {!connected ? (
+                        <Alert data-test="quiz-offline">
+                            <WifiOff aria-hidden="true" />
+                            <AlertDescription>
+                                {t('quiz.guest.offline')}
+                            </AlertDescription>
+                        </Alert>
                     ) : null}
-                    <h1 className="text-xl font-semibold">{event.name}</h1>
-                    {player ? (
-                        <p
-                            className="text-muted-foreground text-sm"
-                            data-test="quiz-playing-as"
-                        >
-                            {rehearsal
-                                ? t('quiz.rehearsal.guest.playing_as', {
-                                      name: player.name,
-                                  })
-                                : t('quiz.guest.playing_as', {
-                                      name: player.name,
-                                  })}
-                        </p>
-                    ) : null}
-                </header>
 
-                {!connected ? (
-                    <Alert data-test="quiz-offline">
-                        <WifiOff aria-hidden="true" />
-                        <AlertDescription>
-                            {t('quiz.guest.offline')}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-
-                {body()}
-            </main>
-        </div>
+                    {/* Un nouvel etat (question, reponse envoyee, resultat) entre en glissant. */}
+                    <motion.div
+                        key={`${question?.id ?? 'none'}-${current.phase}-${hasAnswered}`}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, ease: 'easeOut' }}
+                    >
+                        {body()}
+                    </motion.div>
+                </main>
+            </div>
+        </MotionConfig>
     );
 }

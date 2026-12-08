@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { QuizConfetti } from '@/components/quiz/quiz-confetti';
 import { useTranslation } from '@/hooks/use-translation';
 import type { QuizWinner } from '@/types';
 
@@ -75,6 +76,7 @@ export function QuizDrawReel({ winner, drawKey, eligibleCount }: Props) {
             transition={{ duration: 0.4, ease: 'easeOut' }}
             data-test="quiz-winner"
         >
+            <QuizConfetti />
             <Trophy
                 className="mx-auto size-16 text-[var(--brand-secondary)]"
                 aria-hidden="true"
