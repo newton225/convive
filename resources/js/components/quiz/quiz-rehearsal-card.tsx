@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import InputError from '@/components/input-error';
+import { QuizRehearsalGuideDialog } from '@/components/quiz/quiz-rehearsal-guide-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -100,10 +101,13 @@ export function QuizRehearsalCard({
             className="space-y-3 rounded-xl bg-white p-5 dark:bg-neutral-900"
             data-test="quiz-rehearsal"
         >
-            <h2 className="flex items-center gap-2 font-semibold">
-                <FlaskConical className="size-4" aria-hidden="true" />
-                {t('quiz.rehearsal.title')}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-semibold">
+                    <FlaskConical className="size-4" aria-hidden="true" />
+                    {t('quiz.rehearsal.title')}
+                </h2>
+                <QuizRehearsalGuideDialog />
+            </div>
             <p className="text-muted-foreground text-sm">
                 {t('quiz.rehearsal.description')}
             </p>

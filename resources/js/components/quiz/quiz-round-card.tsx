@@ -180,7 +180,8 @@ export function QuizRoundCard({
                 ) : null}
             </header>
 
-            <CollapsibleContent className="space-y-4">
+            {/* La hauteur glisse a l'ouverture et a la fermeture, sauf si l'appareil demande moins de mouvement. */}
+            <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down space-y-4 overflow-hidden motion-reduce:animate-none">
                 {renaming ? (
                     <QuizRoundNameForm
                         tenantSlug={tenantSlug}
