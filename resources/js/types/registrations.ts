@@ -93,6 +93,7 @@ export type TicketSummary = TicketDesign & {
     // Le jeu de questions de l evenement, avec le billet de l invite ; nul sans jeu en cours ou a venir.
     quizUrl: string | null;
     quizRequiresArrival: boolean;
+    quizEnded: boolean;
     scheduledSendAt: string | null;
 };
 

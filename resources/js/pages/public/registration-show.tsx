@@ -245,6 +245,7 @@ export default function PublicRegistrationShow({
                                 <QuizPlayButton
                                     url={ticket.quizUrl}
                                     requiresArrival={ticket.quizRequiresArrival}
+                                    ended={ticket.quizEnded}
                                 />
                             ) : null}
                             {ticket.pdfUrl ? (

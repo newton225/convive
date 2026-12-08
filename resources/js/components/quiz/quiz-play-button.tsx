@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -7,19 +7,38 @@ type Props = {
     url: string;
     // La consigne ne parle de l'entree que si le jeu l'exige.
     requiresArrival: boolean;
+    // Jeu termine : le bouton mene aux resultats, la consigne n'a plus d'objet.
+    ended?: boolean;
 };
 
 /**
  * « Jouer au jeu de questions », sous un billet, avec la consigne pour l'invite (decision du
  * 2026-12-08) : c'est le chemin par lequel il rejoint le jeu depuis le telephone qui porte son billet.
  */
-export function QuizPlayButton({ url, requiresArrival }: Props) {
+export function QuizPlayButton({ url, requiresArrival, ended }: Props) {
     const { t } = useTranslation();
     const steps = [
         ...(requiresArrival ? ['how_arrival'] : []),
         'how_open',
         'how_answer',
     ];
+
+    if (ended) {
+        return (
+            <Button
+                asChild
+                size="lg"
+                variant="secondary"
+                className="h-12 w-full"
+                data-test="ticket-quiz-results"
+            >
+                <Link href={url}>
+                    <Trophy aria-hidden="true" />
+                    {t('quiz.guest.my_results')}
+                </Link>
+            </Button>
+        );
+    }
 
     return (
         <section className="bg-card space-y-3 rounded-xl p-4">

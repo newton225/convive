@@ -195,3 +195,16 @@ export type QuizRehearsalTicket = {
     qr: string;
     entered: boolean;
 };
+
+// « Mes resultats » d'un joueur, une fois le jeu termine (`QuizPlayerHistory`).
+export type QuizHistory = {
+    wins: number[];
+    questions: {
+        question: QuizLiveQuestion;
+        chosenOptionIds: number[] | null;
+        correctOptionIds: number[];
+        answered: boolean;
+        correct: boolean | null;
+        won: boolean;
+    }[];
+};

@@ -984,6 +984,10 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   entree simulee, sans inscription ni passage reel. Avec des cartes, on rejoint en scannant la sienne (memes refus que
   le jour J) ; sans carte, avec un prenom. Un essai fait des vraies questions ne s'anime qu'avec `quiz.manage` (donne
   d'office au seul Proprietaire) ; la demonstration avec `quiz.host`.
+- **Mes resultats** (decision du 2026-12-08) : une fois le jeu termine, le telephone montre les gains et les
+  reponses du joueur (`QuizPlayerHistory`), et le bouton du billet devient « Voir mes resultats ». Seules les
+  questions dont le gagnant a ete designe y figurent (leur reponse a ete affichee). Acces par le cookie ou par le
+  lien signe du billet.
 - **Remise a zero apres des essais** (decision du 2026-12-08) : `php artisan convive:quiz-reset {organisation} {evenement}`
   (simulation sans `--force`), sur le serveur seulement, jamais depuis l'interface. Efface joueurs, reponses,
   tirages et lots remis, rend les questions non jouees et le jeu a l'attente ; manches, questions et journal

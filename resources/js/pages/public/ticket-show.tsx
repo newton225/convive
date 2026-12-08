@@ -34,6 +34,7 @@ type Props = {
     // Le jeu de questions de l'evenement, quand il en a un en cours ou a venir.
     quizUrl: string | null;
     quizRequiresArrival: boolean;
+    quizEnded: boolean;
 };
 
 /**
@@ -50,6 +51,7 @@ export default function PublicTicketShow({
     preview,
     quizUrl,
     quizRequiresArrival,
+    quizEnded,
 }: Props) {
     const { t, locale } = useTranslation();
     const title = t('guest.ticket.single_title', { name: ticket.name });
@@ -105,6 +107,7 @@ export default function PublicTicketShow({
                     <QuizPlayButton
                         url={quizUrl}
                         requiresArrival={quizRequiresArrival}
+                        ended={quizEnded}
                     />
                 ) : null}
 

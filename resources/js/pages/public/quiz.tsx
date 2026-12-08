@@ -8,6 +8,7 @@ import { QuizConfetti } from '@/components/quiz/quiz-confetti';
 import { QuizConviveSignature } from '@/components/quiz/quiz-convive-signature';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
+import { QuizHistory } from '@/components/quiz/quiz-history';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
 import { QuizOptionPicker } from '@/components/quiz/quiz-option-picker';
 import { QuizQuestionHeader } from '@/components/quiz/quiz-question-header';
@@ -25,6 +26,7 @@ import {
 } from '@/routes/public/quiz/trial';
 import type {
     QuizChannel,
+    QuizHistory as QuizHistoryData,
     QuizLinkedTicket,
     QuizPlayerView,
     QuizRefusalReason,
@@ -43,6 +45,8 @@ type Props = {
     result: QuizResult | null;
     linkedTicket: QuizLinkedTicket | null;
     refusal: QuizRefusalReason | null;
+    // Une fois le jeu termine seulement.
+    history: QuizHistoryData | null;
     // La partie d'essai : son code remplace le billet, on la rejoint avec un prenom.
     rehearsal: QuizRehearsalLink | null;
 };
@@ -50,7 +54,7 @@ type Props = {
 type Live = { state: QuizState; receivedAt: number };
 
 const reloadPlayer = () =>
-    router.reload({ only: ['state', 'player', 'result'] });
+    router.reload({ only: ['state', 'player', 'result', 'history'] });
 
 /**
  * Le jeu de questions sur le telephone de l'invite (spec, « Cote invite ») : rejoindre, attendre,
@@ -69,6 +73,7 @@ export default function PublicQuiz({
     linkedTicket,
     refusal,
     rehearsal,
+    history,
 }: Props) {
     const { t } = useTranslation();
     const { errors } = usePage().props;
@@ -95,6 +100,14 @@ export default function PublicQuiz({
     const { connected } = useQuizChannel(channel.name, {
         onState: (next) => {
             setLive({ state: next, receivedAt: Date.now() });
+
+            // La fin du jeu : chacun va chercher ses resultats, etale sur deux secondes.
+            if (player && next.phase === 'ended') {
+                window.setTimeout(
+                    () => router.reload({ only: ['history'] }),
+                    Math.random() * 2000,
+                );
+            }
 
             if (
                 player &&
@@ -166,10 +179,18 @@ export default function PublicQuiz({
     const body = () => {
         if (current.phase === 'ended') {
             return (
-                <QuizGuestMessage
-                    test="quiz-ended"
-                    text={t('quiz.guest.ended')}
-                />
+                <div className="space-y-6">
+                    <QuizGuestMessage
+                        test="quiz-ended"
+                        text={t('quiz.guest.ended')}
+                    />
+                    {history ? (
+                        <QuizHistory
+                            history={history}
+                            rehearsal={rehearsal !== null}
+                        />
+                    ) : null}
+                </div>
             );
         }
 

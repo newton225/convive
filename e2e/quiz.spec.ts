@@ -560,10 +560,19 @@ test('terminer le jeu : ecran, telephones, billets et mode jeu le prennent en co
         await expect(guest.page.getByTestId('quiz-ended')).toBeVisible();
     }
 
+    // Le billet mene desormais aux resultats : gains et reponses.
     await awa.page.goto(quizTickets.awa.url);
     await expect(awa.page.getByTestId('ticket-play-quiz')).toHaveCount(0);
+    await awa.page.getByTestId('ticket-quiz-results').click();
+    await expect(awa.page.getByTestId('quiz-history')).toContainText(
+        'Vous avez gagné',
+    );
     await koffi.page.goto(quizTickets.koffi.dossierUrl);
     await expect(koffi.page.getByTestId('ticket-play-quiz')).toHaveCount(0);
+    await koffi.page.getByTestId('ticket-quiz-results').click();
+    await expect(koffi.page.getByTestId('quiz-history')).toContainText(
+        'Mes réponses',
+    );
 
     await owner.goto(`/${tenantSlug}/game-mode`);
     await expect(owner.getByTestId('quiz-mode-empty')).toBeVisible();

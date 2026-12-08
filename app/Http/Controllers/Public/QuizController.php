@@ -21,6 +21,7 @@ use App\Models\QuizQuestion;
 use App\Models\Tenant;
 use App\Models\Ticket;
 use App\Support\Quiz\QuizDeviceCookie;
+use App\Support\Quiz\QuizPlayerHistory;
 use App\Support\Quiz\QuizStatePresenter;
 use App\Support\TicketResolver;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,8 @@ class QuizController extends Controller
                 ? ['code' => (string) $quiz->rehearsal_code, 'usesCards' => $quiz->rehearsalCards()->exists()]
                 : null,
             'refusal' => $request->session()->get('quizRefusal'),
+            // « Mes resultats », seulement une fois le jeu termine.
+            'history' => fn () => $this->history($request, $event, $quiz->refresh(), $player),
         ]);
     }
 
@@ -189,6 +192,28 @@ class QuizController extends Controller
         }
 
         return ['id' => $ticket->id, 'signature' => $ticket->shareSignature(), 'name' => $ticket->holderName()];
+    }
+
+    /**
+     * The player's results once the game is over : the phone that played, or whoever holds the signed
+     * link of the ticket, le cookie du telephone ne durant qu'une journee.
+     *
+     * @return array{wins: array<int, int>, questions: array<int, array<string, mixed>>}|null
+     */
+    private function history(Request $request, Event $event, Quiz $quiz, ?QuizPlayer $player): ?array
+    {
+        if ($quiz->phase !== QuizPhase::Ended) {
+            return null;
+        }
+
+        if ($player === null && ! $quiz->is_rehearsal && $request->filled('ticket')) {
+            $ticket = $this->signedTicket($event, $request->query('ticket'), $request->query('signature'));
+            $player = $ticket === null
+                ? null
+                : QuizPlayer::where('quiz_id', $quiz->id)->where('ticket_id', $ticket->id)->first();
+        }
+
+        return $player === null ? null : QuizPlayerHistory::for($quiz, $player);
     }
 
     /**

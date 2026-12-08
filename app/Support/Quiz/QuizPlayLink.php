@@ -10,24 +10,25 @@ use App\Models\Ticket;
 /**
  * Le bouton « Jouer » d'un billet, le meme sur la page du billet seul et sur la page du dossier : son
  * adresse, et si la consigne doit parler du passage a l'entree. Adresse nulle tant que l'evenement n'a
- * pas de jeu avec des questions, ou une fois le jeu termine.
+ * pas de jeu avec des questions. Une fois le jeu termine, elle mene a « Mes resultats ».
  */
 final class QuizPlayLink
 {
     /**
-     * @return array{quizUrl: string|null, quizRequiresArrival: bool}
+     * @return array{quizUrl: string|null, quizRequiresArrival: bool, quizEnded: bool}
      */
     public static function for(Event $event, Ticket $ticket): array
     {
         $quiz = Quiz::existingFor($event);
 
-        if ($quiz === null || $quiz->phase === QuizPhase::Ended || ! $quiz->questions()->exists()) {
-            return ['quizUrl' => null, 'quizRequiresArrival' => false];
+        if ($quiz === null || ! $quiz->questions()->exists()) {
+            return ['quizUrl' => null, 'quizRequiresArrival' => false, 'quizEnded' => false];
         }
 
         return [
             'quizUrl' => QuizDeviceCookie::path($event).'?'.http_build_query(['ticket' => $ticket->id, 'signature' => $ticket->shareSignature()]),
             'quizRequiresArrival' => $quiz->requires_arrival,
+            'quizEnded' => $quiz->phase === QuizPhase::Ended,
         ];
     }
 }
