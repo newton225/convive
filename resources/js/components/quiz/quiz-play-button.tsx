@@ -3,24 +3,48 @@ import { Gamepad2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 
+type Props = {
+    url: string;
+    // La consigne ne parle de l'entree que si le jeu l'exige.
+    requiresArrival: boolean;
+};
+
 /**
- * « Jouer au jeu de questions », sous un billet : le chemin par lequel un invite rejoint le jeu
- * depuis le telephone qui porte son billet.
+ * « Jouer au jeu de questions », sous un billet, avec la consigne pour l'invite (decision du
+ * 2026-12-08) : c'est le chemin par lequel il rejoint le jeu depuis le telephone qui porte son billet.
  */
-export function QuizPlayButton({ url }: { url: string }) {
+export function QuizPlayButton({ url, requiresArrival }: Props) {
     const { t } = useTranslation();
+    const steps = [
+        ...(requiresArrival ? ['how_arrival'] : []),
+        'how_open',
+        'how_answer',
+    ];
 
     return (
-        <Button
-            asChild
-            size="lg"
-            className="h-12 w-full"
-            data-test="ticket-play-quiz"
-        >
-            <Link href={url}>
-                <Gamepad2 aria-hidden="true" />
-                {t('quiz.guest.play')}
-            </Link>
-        </Button>
+        <section className="bg-card space-y-3 rounded-xl p-4">
+            <Button
+                asChild
+                size="lg"
+                className="h-12 w-full"
+                data-test="ticket-play-quiz"
+            >
+                <Link href={url}>
+                    <Gamepad2 aria-hidden="true" />
+                    {t('quiz.guest.play')}
+                </Link>
+            </Button>
+            <div className="space-y-2 text-sm" data-test="ticket-quiz-how">
+                <h3 className="font-semibold">{t('quiz.guest.how_title')}</h3>
+                <ol className="list-decimal space-y-1 pl-5">
+                    {steps.map((step) => (
+                        <li key={step}>{t(`quiz.guest.${step}`)}</li>
+                    ))}
+                </ol>
+                <p className="text-muted-foreground">
+                    {t('quiz.guest.how_one_phone')}
+                </p>
+            </div>
+        </section>
     );
 }

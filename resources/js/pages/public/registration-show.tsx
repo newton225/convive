@@ -242,7 +242,10 @@ export default function PublicRegistrationShow({
                                 ticket={ticket.card}
                             />
                             {ticket.quizUrl && !preview ? (
-                                <QuizPlayButton url={ticket.quizUrl} />
+                                <QuizPlayButton
+                                    url={ticket.quizUrl}
+                                    requiresArrival={ticket.quizRequiresArrival}
+                                />
                             ) : null}
                             {ticket.pdfUrl ? (
                                 <TicketPdfDownload

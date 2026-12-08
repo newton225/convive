@@ -8,19 +8,26 @@ use App\Models\Quiz;
 use App\Models\Ticket;
 
 /**
- * L'adresse du bouton « Jouer » d'un billet, la meme sur la page du billet seul et sur la page du
- * dossier. Nulle tant que l'evenement n'a pas de jeu avec des questions, ou une fois le jeu termine.
+ * Le bouton « Jouer » d'un billet, le meme sur la page du billet seul et sur la page du dossier : son
+ * adresse, et si la consigne doit parler du passage a l'entree. Adresse nulle tant que l'evenement n'a
+ * pas de jeu avec des questions, ou une fois le jeu termine.
  */
 final class QuizPlayLink
 {
-    public static function for(Event $event, Ticket $ticket): ?string
+    /**
+     * @return array{quizUrl: string|null, quizRequiresArrival: bool}
+     */
+    public static function for(Event $event, Ticket $ticket): array
     {
         $quiz = Quiz::existingFor($event);
 
         if ($quiz === null || $quiz->phase === QuizPhase::Ended || ! $quiz->questions()->exists()) {
-            return null;
+            return ['quizUrl' => null, 'quizRequiresArrival' => false];
         }
 
-        return QuizDeviceCookie::path($event).'?'.http_build_query(['ticket' => $ticket->id, 'signature' => $ticket->shareSignature()]);
+        return [
+            'quizUrl' => QuizDeviceCookie::path($event).'?'.http_build_query(['ticket' => $ticket->id, 'signature' => $ticket->shareSignature()]),
+            'quizRequiresArrival' => $quiz->requires_arrival,
+        ];
     }
 }

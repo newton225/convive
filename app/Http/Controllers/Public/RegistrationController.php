@@ -687,7 +687,7 @@ class RegistrationController extends Controller
             // dossier (pas de relance ni de preuve depuis ce lien).
             'cardUrl' => $registration->signedResumeUrl(),
             // Le jeu de questions, avec le billet de l'invite : chaque accompagnateur passe par son propre lien.
-            'quizUrl' => QuizPlayLink::for($event, $ticket),
+            ...QuizPlayLink::for($event, $ticket),
             'scheduledSendAt' => $event->invitations_send_at?->toISOString(),
             ...$design,
         ];

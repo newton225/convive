@@ -33,6 +33,7 @@ type Props = {
     preview: boolean;
     // Le jeu de questions de l'evenement, quand il en a un en cours ou a venir.
     quizUrl: string | null;
+    quizRequiresArrival: boolean;
 };
 
 /**
@@ -48,6 +49,7 @@ export default function PublicTicketShow({
     design,
     preview,
     quizUrl,
+    quizRequiresArrival,
 }: Props) {
     const { t, locale } = useTranslation();
     const title = t('guest.ticket.single_title', { name: ticket.name });
@@ -99,7 +101,12 @@ export default function PublicTicketShow({
                     </p>
                 </section>
 
-                {quizUrl && !preview ? <QuizPlayButton url={quizUrl} /> : null}
+                {quizUrl && !preview ? (
+                    <QuizPlayButton
+                        url={quizUrl}
+                        requiresArrival={quizRequiresArrival}
+                    />
+                ) : null}
 
                 {ticket.pdfUrl ? (
                     <TicketPdfDownload url={ticket.pdfUrl} preview={preview} />

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { devices } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { root } from './environment';
-import { expect, test } from './support/fixtures';
+import { expect as baseExpect, test } from './support/fixtures';
 import { signIn, state } from './support/helpers';
 
 /**
@@ -14,7 +14,10 @@ import { signIn, state } from './support/helpers';
  * Reverb, lance avec les tests. Le scan d'un QR par la camera n'est pas pilotable ici : il est
  * couvert par les tests du serveur.
  */
-test.describe.configure({ mode: 'serial' });
+// Le serveur de test traite une requete a la fois : avec plusieurs telephones ouverts, ou une machine
+// chargee, une reponse peut depasser les delais par defaut.
+test.describe.configure({ mode: 'serial', timeout: 180_000 });
+const expect = baseExpect.configure({ timeout: 20_000 });
 
 type Guest = { context: BrowserContext; page: Page; name: string };
 
@@ -168,6 +171,9 @@ test("l'invite rejoint depuis son billet et depuis la page de son dossier", asyn
 
     awa = await phone(browser, quizTickets.awa.name, '10.88.0.10');
     await awa.page.goto(quizTickets.awa.url);
+    await expect(awa.page.getByTestId('ticket-quiz-how')).toContainText(
+        'Comment jouer',
+    );
     await awa.page.getByTestId('ticket-play-quiz').click();
     await awa.page.getByTestId('quiz-join-linked').click();
 

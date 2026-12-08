@@ -80,7 +80,7 @@ class TicketController extends Controller
             'design' => TicketCard::design($tenant, $event),
             // Le jeu de questions de l'evenement, s'il en a un qui n'est pas termine : un toucher depuis
             // le billet, le plus souvent sur le meme telephone (spec du 2026-12-06).
-            'quizUrl' => QuizPlayLink::for($event, $ticket),
+            ...QuizPlayLink::for($event, $ticket),
         ]);
     }
 }
