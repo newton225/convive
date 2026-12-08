@@ -979,6 +979,10 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
 - **Rejouer** : un jeu termine ne se relance pas (les tirages annonces restent vrais). Ses questions se copient a neuf
   dans le jeu d'un autre evenement non cloture (`CopyQuizQuestions`, par l'import : doublons refuses, tout ou rien ;
   decision du 2026-12-07), journalise des deux cotes.
+- **Remise a zero apres des essais** (decision du 2026-12-08) : `php artisan convive:quiz-reset {organisation} {evenement}`
+  (simulation sans `--force`), sur le serveur seulement, jamais depuis l'interface. Efface joueurs, reponses,
+  tirages et lots remis, rend les questions non jouees et le jeu a l'attente ; manches, questions et journal
+  restent. La regle « un jeu termine ne se relance pas » vaut toujours dans l'application.
 - **La preparation est journalisee** (decision du 2026-12-07, `QuizAudit`) : reglage, manches (ajout, nom, ordre,
   suppression), questions (ajout, modification avec l'avant et l'apres, suppression), import et durees. Toute
   suppression passe par une confirmation qui nomme ce qui disparait.

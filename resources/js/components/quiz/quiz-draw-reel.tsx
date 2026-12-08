@@ -9,7 +9,7 @@ type Props = {
     winner: QuizWinner;
     // Cle de l'animation : une nouvelle question rejoue le defilement.
     drawKey: number;
-    // Une seule bonne reponse : pas de suspense ni de mot « tirage », elle gagne.
+    // Moins de deux bonnes reponses : pas de suspense ni de mot « tirage ».
     eligibleCount: number | null;
 };
 
@@ -26,10 +26,12 @@ export function QuizDrawReel({ winner, drawKey, eligibleCount }: Props) {
     const reduceMotion = useReducedMotion();
     const [revealedKey, setRevealedKey] = useState<number | null>(null);
     const alone = eligibleCount === 1;
-    const revealed = reduceMotion || alone || revealedKey === drawKey;
+    // Aucune bonne reponse ou une seule : rien n'est tire, le resultat s'affiche aussitot.
+    const nothingToDraw = eligibleCount !== null && eligibleCount < 2;
+    const revealed = reduceMotion || nothingToDraw || revealedKey === drawKey;
 
     useEffect(() => {
-        if (reduceMotion || alone) {
+        if (reduceMotion || nothingToDraw) {
             return;
         }
 
@@ -39,7 +41,7 @@ export function QuizDrawReel({ winner, drawKey, eligibleCount }: Props) {
         );
 
         return () => window.clearTimeout(timeout);
-    }, [drawKey, reduceMotion, alone]);
+    }, [drawKey, reduceMotion, nothingToDraw]);
 
     if (!revealed) {
         return (

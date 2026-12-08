@@ -3,6 +3,7 @@ import {
     EyeOff,
     Gamepad2,
     Maximize,
+    QrCode,
     SkipForward,
     Trophy,
     Eye,
@@ -21,12 +22,16 @@ export type QuizHostGesture = 'openNext' | 'close' | 'reveal' | 'draw' | 'end';
 type Props = {
     phase: QuizPhaseValue;
     remaining: number;
-    // Bonnes reponses affichees : une seule, le bouton designe le gagnant au lieu de tirer au sort.
+    // Bonnes reponses affichees : aucune, le bouton continue ; une seule, il designe le gagnant ;
+    // plusieurs, il tire au sort.
     correctCount: number | null;
     processing: boolean;
     // Absent dans une partie d'essai : ses tirages ne remettent aucun lot.
     winnersUrl: string | null;
     gameModeUrl: string;
+    // Agrandir le QR code, entre deux questions seulement : il couvrirait la question ouverte.
+    canShowQr: boolean;
+    onShowQr: () => void;
     onGesture: (gesture: QuizHostGesture) => void;
     onHide: () => void;
 };
@@ -43,6 +48,8 @@ export function QuizHostControls({
     processing,
     winnersUrl,
     gameModeUrl,
+    canShowQr,
+    onShowQr,
     onGesture,
     onHide,
 }: Props) {
@@ -97,14 +104,30 @@ export function QuizHostControls({
                     onClick={() => onGesture('draw')}
                     data-test="quiz-draw"
                 >
-                    <Shuffle aria-hidden="true" />
-                    {correctCount === 1
-                        ? t('quiz.host.designate')
-                        : t('quiz.host.draw')}
+                    {correctCount === 0 ? (
+                        <SkipForward aria-hidden="true" />
+                    ) : (
+                        <Shuffle aria-hidden="true" />
+                    )}
+                    {correctCount === 0
+                        ? t('quiz.host.continue')
+                        : correctCount === 1
+                          ? t('quiz.host.designate')
+                          : t('quiz.host.draw')}
                 </Button>
             ) : null}
 
             <div className="ml-auto flex flex-wrap gap-2">
+                {canShowQr ? (
+                    <Button
+                        variant="secondary"
+                        onClick={onShowQr}
+                        data-test="quiz-enlarge-qr"
+                    >
+                        <QrCode aria-hidden="true" />
+                        {t('quiz.host.enlarge_qr')}
+                    </Button>
+                ) : null}
                 <Button variant="secondary" asChild>
                     <Link href={gameModeUrl} data-test="quiz-game-mode-link">
                         <Gamepad2 aria-hidden="true" />

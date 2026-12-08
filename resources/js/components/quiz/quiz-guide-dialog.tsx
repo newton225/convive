@@ -34,6 +34,7 @@ const Commands = [
     { key: 'close', shortcut: null },
     { key: 'reveal', shortcut: 'R' },
     { key: 'draw', shortcut: 'T' },
+    { key: 'qr', shortcut: 'Q' },
     { key: 'hide', shortcut: 'H' },
 ] as const;
 
@@ -114,7 +115,8 @@ export function QuizGuideDialog({ variant = 'outline' }: Props) {
                                         <kbd className="bg-muted rounded border px-1.5 py-0.5 font-mono text-xs">
                                             {command.shortcut === null
                                                 ? t('quiz.guide.commands.space')
-                                                : command.key === 'hide'
+                                                : command.key === 'hide' ||
+                                                    command.key === 'qr'
                                                   ? command.shortcut
                                                   : t(
                                                         'quiz.guide.commands.space_or',

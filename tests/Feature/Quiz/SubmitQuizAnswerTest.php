@@ -124,6 +124,8 @@ class SubmitQuizAnswerTest extends TestCase
 
     public function test_une_reponse_dans_les_deux_secondes_de_tolerance_est_acceptee(): void
     {
+        // Horloge figee : on vise la derniere seconde acceptee, le temps d'execution ne doit pas compter.
+        $this->freezeSecond();
         $question = $this->openQuestion($this->single());
         $this->travel($question->duration_seconds + 2)->seconds();
 

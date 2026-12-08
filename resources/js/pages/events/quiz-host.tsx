@@ -9,6 +9,7 @@ import {
     QuizHostControls,
     type QuizHostGesture,
 } from '@/components/quiz/quiz-host-controls';
+import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
@@ -55,7 +56,7 @@ const rehearsalGestures = {
 /**
  * L'ecran projete du jeu de questions (spec, « Animation »), aux couleurs de l'organisation : c'est
  * ce que voit la salle. L'animateur le pilote depuis la barre de commandes ou au clavier (espace :
- * geste suivant, R : reponse, T : tirage, H : masquer la barre). Recharge en pleine partie, il
+ * geste suivant, R : reponse, T : tirage, Q : QR code en grand, H : masquer la barre). Recharge en pleine partie, il
  * reprend la phase et la question courantes depuis le serveur.
  */
 export default function QuizHost({
@@ -76,6 +77,7 @@ export default function QuizHost({
     }));
     const [answerCount, setAnswerCount] = useState(state.answerCount);
     const [controlsVisible, setControlsVisible] = useState(true);
+    const [qrOpen, setQrOpen] = useState(false);
     const [processing, setProcessing] = useState(false);
 
     useEffect(() => {
@@ -98,6 +100,10 @@ export default function QuizHost({
 
     const current = live.state;
     const question = current.question;
+    const canShowQr =
+        joinQr !== null &&
+        current.phase !== 'open' &&
+        current.phase !== 'ended';
 
     const play = useCallback(
         (gesture: QuizHostGesture) => {
@@ -120,6 +126,13 @@ export default function QuizHost({
     useEffect(() => {
         const onKey = (keyEvent: KeyboardEvent) => {
             const element = keyEvent.target;
+
+            // Q ferme aussi le QR agrandi : avant le garde qui ignore les touches sous une fenetre.
+            if (keyEvent.key.toLowerCase() === 'q' && qrOpen) {
+                setQrOpen(false);
+
+                return;
+            }
 
             if (
                 processing ||
@@ -156,6 +169,8 @@ export default function QuizHost({
                 play('reveal');
             } else if (key === 't') {
                 play('draw');
+            } else if (key === 'q' && canShowQr) {
+                setQrOpen(true);
             } else if (key === 'h') {
                 setControlsVisible((visible) => !visible);
             }
@@ -164,7 +179,7 @@ export default function QuizHost({
         window.addEventListener('keydown', onKey);
 
         return () => window.removeEventListener('keydown', onKey);
-    }, [current.phase, current.remaining, play, processing]);
+    }, [current.phase, current.remaining, play, processing, qrOpen, canShowQr]);
 
     const revealed = current.correctOptionIds !== null;
 
@@ -229,7 +244,7 @@ export default function QuizHost({
                     <img
                         src={joinQr}
                         alt={t('quiz.host.scan_to_play')}
-                        className="size-28 rounded bg-white p-1"
+                        className="size-56 shrink-0 rounded bg-white p-1"
                     />
                 ) : null}
             </header>
@@ -357,6 +372,16 @@ export default function QuizHost({
                 )}
             </main>
 
+            {joinQr ? (
+                // Une question qui s'ouvre referme le QR agrandi.
+                <QuizQrDialog
+                    open={qrOpen && canShowQr}
+                    onOpenChange={setQrOpen}
+                    qr={joinQr}
+                    url={joinUrl}
+                />
+            ) : null}
+
             {controlsVisible ? (
                 <footer className="space-y-2">
                     <QuizHostControls
@@ -366,6 +391,8 @@ export default function QuizHost({
                         processing={processing}
                         winnersUrl={rehearsal ? null : winners(target).url}
                         gameModeUrl={quizMode(tenant.slug).url}
+                        canShowQr={canShowQr}
+                        onShowQr={() => setQrOpen(true)}
                         onGesture={play}
                         onHide={() => setControlsVisible(false)}
                     />
