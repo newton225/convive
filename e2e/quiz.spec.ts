@@ -119,11 +119,23 @@ test("la partie d'essai se joue avec les questions importees, sans toucher au vr
     browser,
 }) => {
     await owner.goto(quizPath());
+    // La demonstration est proposee par defaut : choisir ses questions est un geste.
+    await owner.getByTestId('quiz-rehearsal-source').click();
+    await owner
+        .getByRole('option', { name: 'Mes questions importées' })
+        .click();
     await owner.getByTestId('quiz-rehearsal-cards').fill('0');
     await owner.getByTestId('quiz-rehearsal-prepare').click();
     await expect(owner.getByTestId('quiz-rehearsal-status')).toContainText(
         '10 questions',
     );
+
+    // Avec ses vraies questions, animer l'essai se confirme.
+    await owner.getByTestId('quiz-rehearsal-host').click();
+    await expect(
+        owner.getByTestId('quiz-rehearsal-host-confirm'),
+    ).toBeVisible();
+    await owner.getByRole('button', { name: 'Annuler' }).click();
 
     const screen = await ownerContext.newPage();
     await screen.goto(quizPath('/rehearsal/host'));

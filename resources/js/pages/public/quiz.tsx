@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { QuizAnswerRecap } from '@/components/quiz/quiz-answer-recap';
 import { QuizConfetti } from '@/components/quiz/quiz-confetti';
+import { QuizConviveSignature } from '@/components/quiz/quiz-convive-signature';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
@@ -393,6 +394,7 @@ export default function PublicQuiz({
                         {body()}
                     </motion.div>
                 </main>
+                <QuizConviveSignature />
             </div>
         </MotionConfig>
     );

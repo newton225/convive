@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Prepare la partie d'essai d'un evenement (decisions du 2026-12-07 et du 2026-12-08) : un jeu a part,
- * fait d'une copie des questions importees (par defaut) ou des questions de demonstration de
- * `quiz.rehearsal.demo`, avec au choix des cartes fictives a scanner comme des billets imprimes.
+ * fait des questions de demonstration de `quiz.rehearsal.demo` (par defaut) ou d'une copie des
+ * questions importees, avec au choix des cartes fictives a scanner comme des billets imprimes.
  * Recommencer efface l'essai precedent : le code change, l'ancien QR ne mene plus a rien. Le vrai jeu
  * n'est jamais touche.
  */
@@ -28,12 +28,13 @@ class PrepareQuizRehearsal
     ) {}
 
     /**
-     * @param  string|null  $source  Quiz::SourceReal ou Quiz::SourceDemo ; nul : les vraies s'il y en a
+     * @param  string|null  $source  Quiz::SourceReal ou Quiz::SourceDemo ; nul : la demonstration
      */
     public function handle(Event $event, User $actor, ?string $source = null, int $cards = 0): Quiz
     {
         $real = Quiz::forEvent($event);
-        $source ??= $real->questions()->exists() ? Quiz::SourceReal : Quiz::SourceDemo;
+        // La demonstration par defaut (decision du 2026-12-08) : les vraies questions ne se devoilent que sur un choix.
+        $source ??= Quiz::SourceDemo;
 
         $rehearsal = DB::transaction(function () use ($event, $real, $source, $cards) {
             $this->erase->delete($event);

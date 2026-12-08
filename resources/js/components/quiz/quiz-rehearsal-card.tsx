@@ -54,9 +54,9 @@ export function QuizRehearsalCard({
     const target: [string, number] = [tenantSlug, eventId];
     const [pending, setPending] = useState<Pending>(null);
     const [processing, setProcessing] = useState(false);
-    const [source, setSource] = useState<QuizRehearsalSource>(
-        hasQuestions ? 'real' : 'demo',
-    );
+    // La demonstration d'abord : les vraies questions ne se devoilent que sur un choix.
+    const [source, setSource] = useState<QuizRehearsalSource>('demo');
+    const [confirmHost, setConfirmHost] = useState(false);
     const [cardCount, setCardCount] = useState('3');
     const [error, setError] = useState<string>();
 
@@ -201,17 +201,27 @@ export function QuizRehearsalCard({
                 {rehearsal !== null &&
                 rehearsal.canHost &&
                 rehearsal.phase !== 'ended' ? (
-                    <Button asChild>
-                        <a
-                            href={host(target).url}
-                            target="_blank"
-                            rel="noopener"
+                    rehearsal.source === 'real' ? (
+                        <Button
+                            onClick={() => setConfirmHost(true)}
                             data-test="quiz-rehearsal-host"
                         >
                             <Presentation />
                             {t('quiz.rehearsal.host')}
-                        </a>
-                    </Button>
+                        </Button>
+                    ) : (
+                        <Button asChild>
+                            <a
+                                href={host(target).url}
+                                target="_blank"
+                                rel="noopener"
+                                data-test="quiz-rehearsal-host"
+                            >
+                                <Presentation />
+                                {t('quiz.rehearsal.host')}
+                            </a>
+                        </Button>
+                    )
                 ) : null}
                 {canManage && rehearsal !== null ? (
                     <Button
@@ -226,6 +236,22 @@ export function QuizRehearsalCard({
                     </Button>
                 ) : null}
             </div>
+
+            {/* L'essai avec les vraies questions les affiche : on le confirme avant d'ouvrir l'ecran. */}
+            <ConfirmActionDialog
+                open={confirmHost}
+                onOpenChange={setConfirmHost}
+                title={t('quiz.rehearsal.host_real_title')}
+                description={t('quiz.rehearsal.host_real_description', {
+                    count: rehearsal?.questionCount ?? 0,
+                })}
+                confirmLabel={t('quiz.rehearsal.host')}
+                testId="quiz-rehearsal-host-confirm"
+                onConfirm={() => {
+                    setConfirmHost(false);
+                    window.open(host(target).url, '_blank', 'noopener');
+                }}
+            />
 
             <ConfirmActionDialog
                 open={pending !== null}

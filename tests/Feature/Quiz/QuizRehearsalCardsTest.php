@@ -78,9 +78,16 @@ class QuizRehearsalCardsTest extends TestCase
         return $this->post($this->publicUrl($this->tenant, $path), $data);
     }
 
-    public function test_par_defaut_l_essai_copie_les_questions_importees(): void
+    public function test_par_defaut_l_essai_ne_devoile_pas_les_vraies_questions(): void
     {
         $this->prepare()->assertSessionHasNoErrors();
+
+        $this->assertSame(Quiz::SourceDemo, $this->rehearsal()->rehearsal_source);
+    }
+
+    public function test_sur_choix_l_essai_copie_les_questions_importees(): void
+    {
+        $this->prepare(['source' => 'real'])->assertSessionHasNoErrors();
 
         $rehearsal = $this->rehearsal();
         $this->assertSame(Quiz::SourceReal, $rehearsal->rehearsal_source);
@@ -90,15 +97,6 @@ class QuizRehearsalCardsTest extends TestCase
             $this->assertNotSame($this->realQuestion->id, $copy->id);
             $this->assertFalse($copy->isPlayed());
         });
-    }
-
-    public function test_sans_question_importee_l_essai_prend_la_demonstration(): void
-    {
-        $this->tenant->asCurrent(fn () => $this->quiz->rounds()->delete());
-
-        $this->prepare()->assertSessionHasNoErrors();
-
-        $this->assertSame(Quiz::SourceDemo, $this->rehearsal()->rehearsal_source);
     }
 
     public function test_l_essai_avec_les_questions_importees_est_reserve_a_qui_prepare_le_jeu(): void

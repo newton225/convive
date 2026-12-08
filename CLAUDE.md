@@ -979,8 +979,8 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
 - **Rejouer** : un jeu termine ne se relance pas (les tirages annonces restent vrais). Ses questions se copient a neuf
   dans le jeu d'un autre evenement non cloture (`CopyQuizQuestions`, par l'import : doublons refuses, tout ou rien ;
   decision du 2026-12-07), journalise des deux cotes.
-- **Demonstration comme le jour J** (decision du 2026-12-08) : l'essai copie les questions importees par defaut
-  (`rehearsal_source` real) ou prend la demonstration, avec 0 a 50 cartes fictives (`quiz_rehearsal_cards`) a QR et une
+- **Demonstration comme le jour J** (decision du 2026-12-08) : l'essai prend la demonstration par defaut ou, sur choix, une
+  copie des questions importees (`rehearsal_source` real ; animer cet essai se confirme), avec 0 a 50 cartes fictives (`quiz_rehearsal_cards`) a QR et une
   entree simulee, sans inscription ni passage reel. Avec des cartes, on rejoint en scannant la sienne (memes refus que
   le jour J) ; sans carte, avec un prenom. Un essai fait des vraies questions ne s'anime qu'avec `quiz.manage` (donne
   d'office au seul Proprietaire) ; la demonstration avec `quiz.host`.
