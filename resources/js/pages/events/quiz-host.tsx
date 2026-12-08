@@ -42,6 +42,7 @@ type Props = {
     joinQr: string | null;
     // La partie d'essai : memes ecran et gestes, sur ses propres routes.
     rehearsal: boolean;
+    canOpenGameMode: boolean;
 };
 
 type Live = { state: QuizState; receivedAt: number };
@@ -70,6 +71,7 @@ export default function QuizHost({
     joinUrl,
     joinQr,
     rehearsal,
+    canOpenGameMode,
 }: Props) {
     const { t } = useTranslation();
     const target: [string, number] = [tenant.slug, event.id];
@@ -432,7 +434,9 @@ export default function QuizHost({
                         correctCount={current.correctCount}
                         processing={processing}
                         winnersUrl={rehearsal ? null : winners(target).url}
-                        gameModeUrl={quizMode(tenant.slug).url}
+                        gameModeUrl={
+                            canOpenGameMode ? quizMode(tenant.slug).url : null
+                        }
                         canShowQr={canShowQr}
                         onShowQr={() => setQrOpen(true)}
                         onGesture={requestGesture}

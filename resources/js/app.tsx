@@ -30,6 +30,7 @@ void createInertiaApp({
             case name === 'events/quiz-host':
             // Le mode jeu se projette aussi : rien du back-office a l'ecran (decision du 2026-12-07).
             case name === 'quiz-mode':
+            case name === 'events/quiz-rehearsal-cards':
                 return null;
             case name.startsWith('auth/'):
             // L'accueil des invitations sert aussi a un compte sans organisation : rien dans son

@@ -5,8 +5,8 @@ namespace App\Http\Requests\Quiz;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Rejoindre la partie d'essai : un prenom, rien d'autre. Ouverte a tous : c'est le code de l'essai,
- * verifie par le controleur, qui y donne acces.
+ * Rejoindre la partie d'essai : un prenom, ou le QR d'une carte fictive. Ouverte a tous : c'est le code
+ * de l'essai, verifie par le controleur, qui y donne acces.
  */
 class JoinQuizRehearsalRequest extends FormRequest
 {
@@ -21,7 +21,8 @@ class JoinQuizRehearsalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:40'],
+            'name' => ['required_without:qr', 'nullable', 'string', 'max:40'],
+            'qr' => ['nullable', 'string', 'max:200'],
         ];
     }
 

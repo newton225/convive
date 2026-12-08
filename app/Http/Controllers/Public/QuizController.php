@@ -57,7 +57,9 @@ class QuizController extends Controller
             'player' => fn () => $player === null ? null : QuizStatePresenter::playerView($quiz, $player),
             'result' => fn () => $player === null ? null : $this->result($quiz->refresh(), $player),
             'linkedTicket' => $player === null && ! $quiz->is_rehearsal ? $this->linkedTicket($request, $event) : null,
-            'rehearsal' => $quiz->is_rehearsal ? ['code' => (string) $quiz->rehearsal_code] : null,
+            'rehearsal' => $quiz->is_rehearsal
+                ? ['code' => (string) $quiz->rehearsal_code, 'usesCards' => $quiz->rehearsalCards()->exists()]
+                : null,
             'refusal' => $request->session()->get('quizRefusal'),
         ]);
     }
@@ -92,14 +94,21 @@ class QuizController extends Controller
     }
 
     /**
-     * Bind this phone to the rehearsal with a first name, no ticket.
+     * Bind this phone to the rehearsal : a first name, or the QR code of a fictitious card.
      */
     public function joinTrial(JoinQuizRehearsalRequest $request, JoinQuizRehearsal $join): RedirectResponse
     {
         [, $event, $quiz] = $this->resolve($request);
 
         try {
-            $token = $join->handle($quiz, (string) $request->validated('name'), QuizDeviceCookie::player($request, $quiz));
+            $name = $request->validated('name');
+            $card = $request->validated('qr');
+            $token = $join->handle(
+                $quiz,
+                $name === null ? null : (string) $name,
+                $card === null ? null : (string) $card,
+                QuizDeviceCookie::player($request, $quiz),
+            );
         } catch (QuizJoinRefused $refused) {
             return back()->with('quizRefusal', $refused->reason);
         }

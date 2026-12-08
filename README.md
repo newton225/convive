@@ -555,10 +555,11 @@ bonnes réponses, sans limite du nombre de gains par invité ; personne de juste
 report. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
 animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot. Lancement
 depuis un mode jeu sans menu, qui n'affiche que les jeux prêts, pour projeter sans montrer les
-données de l'espace. Avant le jour J, une partie d'essai (décision du 2026-12-07) se répète avec des
-questions de démonstration, sur un événement publié : les téléphones la rejoignent par son QR avec un
-prénom, sans billet, aucun lot n'est remis, et le vrai jeu n'est jamais touché. Elle s'efface à tout
-moment.
+données de l'espace. Avant le jour J, une partie d'essai (décisions du 2026-12-07 et du
+2026-12-08) se répète sur un événement publié, avec une copie des questions importées ou des questions de
+démonstration, et au choix des cartes fictives à scanner avec une entrée simulée. Aucun lot n'est remis,
+ni inscription ni passage réel ne sont créés, et le vrai jeu n'est jamais touché. Un essai fait des
+vraies questions est réservé à qui prépare le jeu.
 
 ### Console d'exploitation (éditeur)
 

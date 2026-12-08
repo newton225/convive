@@ -59,5 +59,12 @@ que pour des essais.
 
 ## Essayer sans toucher au vrai jeu
 
-Page du jeu, encadré « Partie d'essai » : questions de démonstration, téléphones qui rejoignent avec un
-prénom, aucun lot. L'essai s'efface d'un clic, sans aucune commande.
+Page du jeu, encadré « Partie d'essai » :
+
+1. Choisir les questions : une copie des vôtres, ou celles de démonstration.
+2. Choisir le nombre de cartes fictives (0 : les téléphones rejoignent avec un prénom), puis « Préparer l'essai ».
+3. « Voir les cartes » : « Scanner à l'entrée » pour chacune, puis la faire scanner par un téléphone qui a ouvert le QR de l'essai.
+4. « Animer l'essai » : même écran et mêmes commandes que le vrai jeu.
+
+Aucun lot, aucune inscription, aucun passage réel. L'essai s'efface d'un clic, sans aucune commande. Un essai fait de
+vos questions est réservé à qui peut préparer le jeu (le Propriétaire d'office).

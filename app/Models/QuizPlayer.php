@@ -20,13 +20,14 @@ use Illuminate\Support\Carbon;
  * @property int $quiz_id
  * @property int|null $ticket_id
  * @property string|null $display_name
+ * @property int|null $rehearsal_card_id
  * @property string|null $device_token_hash
  * @property Carbon $joined_at
  * @property Carbon|null $released_at
  * @property-read Ticket|null $ticket
  * @property-read Quiz $quiz
  */
-#[Fillable(['quiz_id', 'ticket_id', 'display_name', 'device_token_hash', 'joined_at', 'released_at'])]
+#[Fillable(['quiz_id', 'ticket_id', 'display_name', 'rehearsal_card_id', 'device_token_hash', 'joined_at', 'released_at'])]
 class QuizPlayer extends Model
 {
     /** @use HasFactory<QuizPlayerFactory> */

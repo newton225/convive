@@ -28,7 +28,8 @@ type Props = {
     processing: boolean;
     // Absent dans une partie d'essai : ses tirages ne remettent aucun lot.
     winnersUrl: string | null;
-    gameModeUrl: string;
+    // Absent pour qui repete un essai sans avoir le droit d'animer.
+    gameModeUrl: string | null;
     // Agrandir le QR code, entre deux questions seulement : il couvrirait la question ouverte.
     canShowQr: boolean;
     onShowQr: () => void;
@@ -128,12 +129,17 @@ export function QuizHostControls({
                         {t('quiz.host.enlarge_qr')}
                     </Button>
                 ) : null}
-                <Button variant="secondary" asChild>
-                    <Link href={gameModeUrl} data-test="quiz-game-mode-link">
-                        <Gamepad2 aria-hidden="true" />
-                        {t('quiz.host.game_mode')}
-                    </Link>
-                </Button>
+                {gameModeUrl ? (
+                    <Button variant="secondary" asChild>
+                        <Link
+                            href={gameModeUrl}
+                            data-test="quiz-game-mode-link"
+                        >
+                            <Gamepad2 aria-hidden="true" />
+                            {t('quiz.host.game_mode')}
+                        </Link>
+                    </Button>
+                ) : null}
                 {winnersUrl ? (
                     <Button variant="secondary" asChild>
                         <Link href={winnersUrl} data-test="quiz-winners-link">

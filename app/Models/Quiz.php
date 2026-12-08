@@ -24,6 +24,7 @@ use Illuminate\Support\Collection;
  * @property bool $requires_arrival
  * @property bool $is_rehearsal
  * @property string|null $rehearsal_code
+ * @property string|null $rehearsal_source
  * @property QuizPhase $phase
  * @property int|null $current_question_id
  * @property Carbon|null $opened_at
@@ -33,7 +34,7 @@ use Illuminate\Support\Collection;
  * @property-read Event $event
  * @property-read QuizQuestion|null $currentQuestion
  */
-#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'requires_arrival', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
+#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'rehearsal_source', 'requires_arrival', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
 class Quiz extends Model
 {
     /** @use HasFactory<QuizFactory> */
@@ -43,6 +44,15 @@ class Quiz extends Model
      * Secondes acceptees apres la fin du compte a rebours, pour le temps du reseau.
      */
     public const GraceSeconds = 2;
+
+    /**
+     * D'ou viennent les questions d'une partie d'essai.
+     */
+    public const SourceReal = 'real';
+
+    public const SourceDemo = 'demo';
+
+    public const MaxRehearsalCards = 50;
 
     protected $dateFormat = 'Y-m-d H:i:s';
 
@@ -130,6 +140,23 @@ class Quiz extends Model
     public function players(): HasMany
     {
         return $this->hasMany(QuizPlayer::class);
+    }
+
+    /**
+     * Get the policy ability needed to host this quiz. Un essai fait des vraies questions montre les
+     * reponses : il est reserve a qui prepare le jeu (decision du 2026-12-08).
+     */
+    public function hostingAbility(): string
+    {
+        return $this->is_rehearsal && $this->rehearsal_source === self::SourceReal ? 'manage' : 'host';
+    }
+
+    /**
+     * @return HasMany<QuizRehearsalCard, $this>
+     */
+    public function rehearsalCards(): HasMany
+    {
+        return $this->hasMany(QuizRehearsalCard::class);
     }
 
     /**

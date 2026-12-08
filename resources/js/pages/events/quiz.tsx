@@ -150,7 +150,9 @@ export default function EventQuiz({
                         eventId={event.id}
                         rehearsal={rehearsal}
                         canManage={canManage}
-                        canHost={canHost}
+                        hasQuestions={quiz.rounds.some(
+                            (round) => round.questions.length > 0,
+                        )}
                     />
                 ) : null}
 

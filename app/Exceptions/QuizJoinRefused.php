@@ -18,6 +18,8 @@ class QuizJoinRefused extends RuntimeException
 
     public const Ended = 'ended';
 
+    public const InvalidTicket = 'invalid_ticket';
+
     /**
      * La partie d'essai a deja son nombre maximal de joueurs.
      */

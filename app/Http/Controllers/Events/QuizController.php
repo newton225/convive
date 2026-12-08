@@ -41,7 +41,7 @@ class QuizController extends Controller
             'event' => ['id' => $event->id, 'name' => $event->name],
             'permissions' => $request->user()->toTenantPermissions($tenant),
             'quiz' => QuizEditorPresenter::present($quiz),
-            'rehearsal' => $this->rehearsal($event),
+            'rehearsal' => $this->rehearsal($tenant, $event),
             // Les evenements vers lesquels copier les questions : nom et date, rien d'autre.
             'copyTargets' => Event::query()
                 ->whereKeyNot($event->id)
@@ -119,9 +119,9 @@ class QuizController extends Controller
     /**
      * The rehearsal of this event, if one was prepared : how far it went, never its questions.
      *
-     * @return array{phase: string, playerCount: int, questionCount: int}|null
+     * @return array{phase: string, playerCount: int, questionCount: int, source: string, cardCount: int, canHost: bool}|null
      */
-    private function rehearsal(Event $event): ?array
+    private function rehearsal(Tenant $tenant, Event $event): ?array
     {
         $rehearsal = Quiz::rehearsalOf($event);
 
@@ -129,6 +129,9 @@ class QuizController extends Controller
             'phase' => $rehearsal->phase->value,
             'playerCount' => $rehearsal->players()->count(),
             'questionCount' => $rehearsal->questions()->count(),
+            'source' => $rehearsal->rehearsal_source ?? Quiz::SourceDemo,
+            'cardCount' => $rehearsal->rehearsalCards()->count(),
+            'canHost' => Gate::allows($rehearsal->hostingAbility(), [Quiz::class, $tenant]),
         ];
     }
 }

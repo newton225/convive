@@ -107,6 +107,8 @@ Route::prefix('{tenant}')
         // La partie d'essai (decision du 2026-12-07) : memes ecran et gestes, sur le jeu d'essai.
         Route::post('events/{event}/quiz/rehearsal', [QuizRehearsalController::class, 'store'])->name('tenants.events.quiz.rehearsal.store');
         Route::delete('events/{event}/quiz/rehearsal', [QuizRehearsalController::class, 'destroy'])->name('tenants.events.quiz.rehearsal.destroy');
+        Route::get('events/{event}/quiz/rehearsal/cards', [QuizRehearsalController::class, 'cards'])->name('tenants.events.quiz.rehearsal.cards');
+        Route::post('events/{event}/quiz/rehearsal/cards/{card}/enter', [QuizRehearsalController::class, 'enter'])->whereNumber('card')->name('tenants.events.quiz.rehearsal.cards.enter');
         Route::get('events/{event}/quiz/rehearsal/host', [QuizHostController::class, 'show'])->name('tenants.events.quiz.rehearsal.host');
         Route::post('events/{event}/quiz/rehearsal/open-next', [QuizHostController::class, 'openNext'])->name('tenants.events.quiz.rehearsal.open-next');
         Route::post('events/{event}/quiz/rehearsal/close', [QuizHostController::class, 'close'])->name('tenants.events.quiz.rehearsal.close');

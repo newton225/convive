@@ -14,8 +14,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
 import { remainingMs } from '@/lib/quiz-clock';
-import { answer } from '@/routes/public/quiz';
-import { answer as trialAnswer } from '@/routes/public/quiz/trial';
+import { answer, join } from '@/routes/public/quiz';
+import {
+    answer as trialAnswer,
+    join as trialJoin,
+} from '@/routes/public/quiz/trial';
 import type {
     QuizChannel,
     QuizLinkedTicket,
@@ -166,7 +169,7 @@ export default function PublicQuiz({
             );
         }
 
-        if (!player && rehearsal) {
+        if (!player && rehearsal && !rehearsal.usesCards) {
             return (
                 <QuizRehearsalJoinPanel
                     token={token}
@@ -179,7 +182,11 @@ export default function PublicQuiz({
         if (!player) {
             return (
                 <QuizJoinPanel
-                    token={token}
+                    joinUrl={
+                        rehearsal
+                            ? trialJoin.url([token, rehearsal.code])
+                            : join.url(token)
+                    }
                     linkedTicket={linkedTicket}
                     refusal={refusal}
                 />

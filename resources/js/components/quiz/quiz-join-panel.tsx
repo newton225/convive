@@ -6,11 +6,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
-import { join } from '@/routes/public/quiz';
 import type { QuizLinkedTicket, QuizRefusalReason } from '@/types';
 
 type Props = {
-    token: string;
+    // L'adresse qui rejoint : celle du jeu, ou celle de la partie d'essai a cartes.
+    joinUrl: string;
     linkedTicket: QuizLinkedTicket | null;
     refusal: QuizRefusalReason | null;
 };
@@ -19,7 +19,7 @@ type Props = {
  * Rejoindre le jeu (spec, « S'identifier ») : en un toucher quand l'invite arrive du bouton
  * « Jouer » de son billet, ou en scannant le QR d'un billet imprime avec l'appareil photo.
  */
-export function QuizJoinPanel({ token, linkedTicket, refusal }: Props) {
+export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
     const { t } = useTranslation();
     const [scanning, setScanning] = useState(false);
     const [cameraError, setCameraError] = useState(false);
@@ -27,7 +27,7 @@ export function QuizJoinPanel({ token, linkedTicket, refusal }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
 
     const submit = (data: Record<string, string | number>) =>
-        router.post(join.url(token), data, {
+        router.post(joinUrl, data, {
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),

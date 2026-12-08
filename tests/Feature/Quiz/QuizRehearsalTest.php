@@ -56,7 +56,8 @@ class QuizRehearsalTest extends TestCase
 
     private function prepare(?User $actor = null): TestResponse
     {
-        return $this->actingAs($actor ?? $this->owner)->post(route('tenants.events.quiz.rehearsal.store', [$this->tenant, $this->event]));
+        // La demonstration : la copie des vraies questions a ses propres tests (QuizRehearsalCardsTest).
+        return $this->actingAs($actor ?? $this->owner)->post(route('tenants.events.quiz.rehearsal.store', [$this->tenant, $this->event]), ['source' => 'demo']);
     }
 
     private function rehearsal(): ?Quiz

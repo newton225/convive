@@ -32,9 +32,7 @@ class QuizHostController extends Controller
      */
     public function show(Request $request, Tenant $tenant, Event $event): Response
     {
-        Gate::authorize('host', [Quiz::class, $tenant]);
-
-        $quiz = $this->quiz($request, $event);
+        $quiz = $this->authorizedQuiz($request, $tenant, $event);
         $joinUrl = $event->publicUrl() === null ? null : $event->publicUrl().'/quiz';
 
         if ($quiz->is_rehearsal && $joinUrl !== null) {
@@ -51,58 +49,66 @@ class QuizHostController extends Controller
             'joinUrl' => $joinUrl,
             'joinQr' => $joinUrl === null ? null : TicketQrCode::dataUri($joinUrl),
             'rehearsal' => $quiz->is_rehearsal,
+            'canOpenGameMode' => Gate::allows('host', [Quiz::class, $tenant]),
         ]);
     }
 
     public function openNext(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->openNext($this->quiz($request, $event), $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->openNext($quiz, $request->user()));
     }
 
     public function close(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->close($this->quiz($request, $event), $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->close($quiz, $request->user()));
     }
 
     public function reveal(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->reveal($this->quiz($request, $event), $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->reveal($quiz, $request->user()));
     }
 
     public function draw(Request $request, Tenant $tenant, Event $event, DrawQuizWinner $draw): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $draw->handle($this->quiz($request, $event), $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $draw->handle($quiz, $request->user()));
     }
 
     public function end(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($tenant, fn () => $host->end($this->quiz($request, $event), $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->end($quiz, $request->user()));
     }
 
     /**
-     * Get the quiz the route plays : the rehearsal on its own routes (404 when none was prepared), the
-     * real quiz otherwise.
+     * Get the quiz the route plays once the member may host it : the rehearsal on its own routes (404
+     * when none was prepared), the real quiz otherwise.
      */
-    private function quiz(Request $request, Event $event): Quiz
+    private function authorizedQuiz(Request $request, Tenant $tenant, Event $event): Quiz
     {
         if (! $request->routeIs('tenants.events.quiz.rehearsal.*')) {
+            Gate::authorize('host', [Quiz::class, $tenant]);
+
             return Quiz::forEvent($event);
         }
 
+        // Sans aucun droit sur le jeu, le refus vient avant de dire si un essai existe.
+        abort_unless(Gate::any(['host', 'manage'], [Quiz::class, $tenant]), 403);
+
         $rehearsal = Quiz::rehearsalOf($event);
         abort_if($rehearsal === null, 404);
+
+        Gate::authorize($rehearsal->hostingAbility(), [Quiz::class, $tenant]);
 
         return $rehearsal;
     }
 
     /**
      * Authorise, play the gesture, then come back to the screen with its fresh state.
+     *
+     * @param  callable(Quiz): mixed  $play
      */
-    private function gesture(Tenant $tenant, callable $play): RedirectResponse
+    private function gesture(Request $request, Tenant $tenant, Event $event, callable $play): RedirectResponse
     {
-        Gate::authorize('host', [Quiz::class, $tenant]);
-
-        $play();
+        $play($this->authorizedQuiz($request, $tenant, $event));
 
         return back();
     }

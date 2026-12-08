@@ -172,9 +172,24 @@ export type QuizRehearsalSummary = {
     phase: QuizState['phase'];
     playerCount: number;
     questionCount: number;
+    source: QuizRehearsalSource;
+    cardCount: number;
+    canHost: boolean;
 };
 
 // La partie d'essai vue du telephone : son code remplace le billet dans les adresses.
 export type QuizRehearsalLink = {
     code: string;
+    // Avec des cartes fictives, on rejoint en scannant sa carte, comme un billet imprime.
+    usesCards: boolean;
+};
+
+export type QuizRehearsalSource = 'real' | 'demo';
+
+// Une carte fictive de l'essai.
+export type QuizRehearsalTicket = {
+    id: number;
+    name: string;
+    qr: string;
+    entered: boolean;
 };
