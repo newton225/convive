@@ -33,6 +33,8 @@ type Props = {
     // plusieurs, il tire au sort.
     correctCount: number | null;
     processing: boolean;
+    // Secondes avant que la reponse puisse s'afficher : le bouton attend et les compte.
+    revealWait: number;
     // Absent dans une partie d'essai : ses tirages ne remettent aucun lot.
     winnersUrl: string | null;
     // Absent pour qui repete un essai sans avoir le droit d'animer.
@@ -54,6 +56,7 @@ export function QuizHostControls({
     remaining,
     correctCount,
     processing,
+    revealWait,
     winnersUrl,
     gameModeUrl,
     canShowQr,
@@ -98,12 +101,14 @@ export function QuizHostControls({
             {phase === 'open' || phase === 'closed' ? (
                 <Button
                     variant={phase === 'closed' ? 'default' : 'secondary'}
-                    disabled={processing}
+                    disabled={processing || revealWait > 0}
                     onClick={() => onGesture('reveal')}
                     data-test="quiz-reveal"
                 >
                     <Eye aria-hidden="true" />
-                    {t('quiz.host.reveal')}
+                    {revealWait > 0
+                        ? t('quiz.host.reveal_in', { count: revealWait })
+                        : t('quiz.host.reveal')}
                 </Button>
             ) : null}
             {phase === 'revealed' ? (

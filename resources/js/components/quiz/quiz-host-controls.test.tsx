@@ -11,6 +11,7 @@ const controls = (
     phase: QuizPhaseValue,
     correctCount: number | null,
     remaining = 2,
+    revealWait = 0,
 ) =>
     render(
         <QuizHostControls
@@ -18,6 +19,7 @@ const controls = (
             remaining={remaining}
             correctCount={correctCount}
             processing={false}
+            revealWait={revealWait}
             winnersUrl={null}
             gameModeUrl="/mode"
             canShowQr={phase !== 'open'}
@@ -63,5 +65,13 @@ describe('QuizHostControls', () => {
         expect(
             screen.getByRole('button', { name: 'quiz.host.end' }),
         ).toBeTruthy();
+    });
+
+    it('fait attendre « Afficher la reponse » tant que des reponses sont acceptees', () => {
+        controls('closed', null, 2, 3);
+
+        expect(
+            screen.getByRole('button', { name: 'quiz.host.reveal_in' }),
+        ).toHaveProperty('disabled', true);
     });
 });

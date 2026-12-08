@@ -78,10 +78,10 @@ async function openQuestion(text: string): Promise<void> {
 
 async function closeAndReveal(): Promise<void> {
     await host.getByTestId('quiz-close').click();
-    // La cloture est arrondie a la seconde superieure, puis viennent les deux secondes de
-    // tolerance : on compte a partir de la cloture enregistree, pas du clic.
     await expect(host.getByTestId('quiz-close')).toHaveCount(0);
-    await host.waitForTimeout(3_500);
+    // Le bouton attend la fin de la tolerance et le montre, au lieu d'un clic sans effet.
+    await expect(host.getByTestId('quiz-reveal')).toBeDisabled();
+    await expect(host.getByTestId('quiz-reveal')).toBeEnabled();
     await host.getByTestId('quiz-reveal').click();
     // Le serveur de test traite une requete a la fois : avec plusieurs telephones, la reponse tarde.
     await expect(host.getByTestId('quiz-draw')).toBeVisible({
@@ -489,7 +489,7 @@ test('derniere question : choisir sans valider jusqu a la fin du temps n envoie 
     });
     await expect(koffi.page.getByTestId('quiz-submit')).toHaveCount(0);
 
-    await host.waitForTimeout(3_500);
+    await expect(host.getByTestId('quiz-reveal')).toBeEnabled();
     await host.getByTestId('quiz-reveal').click();
     await expect(koffi.page.getByTestId('quiz-not-answered')).toBeVisible({
         timeout: 20_000,

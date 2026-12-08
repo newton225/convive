@@ -14,6 +14,7 @@ import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
+import { revealWaitMs } from '@/lib/quiz-reveal';
 import { isHostShortcut } from '@/lib/quiz-shortcut';
 import { needsStartConfirmation } from '@/lib/quiz-start';
 import { cn } from '@/lib/utils';
@@ -129,9 +130,42 @@ export default function QuizHost({
         [tenant.slug, event.id, rehearsal],
     );
 
+    // Tant que le serveur accepte des reponses, « Afficher la reponse » attend et le montre.
+    const [now, setNow] = useState(() => Date.now());
+    const waitingForReveal =
+        current.phase === 'open' || current.phase === 'closed';
+
+    useEffect(() => {
+        if (!waitingForReveal) {
+            return;
+        }
+
+        setNow(Date.now());
+        const interval = setInterval(() => setNow(Date.now()), 250);
+
+        return () => clearInterval(interval);
+    }, [waitingForReveal, live.receivedAt]);
+
+    const revealWait =
+        waitingForReveal && question?.closesAt
+            ? Math.ceil(
+                  revealWaitMs(
+                      question.closesAt,
+                      current.serverNow,
+                      live.receivedAt,
+                      now,
+                  ) / 1000,
+              )
+            : 0;
+
     // Bouton et barre d'espace passent par ici : la premiere question du vrai jeu se confirme.
     const requestGesture = useCallback(
         (gesture: QuizHostGesture) => {
+            // Touche R ou espace trop tot : le serveur refuserait, le bouton montre deja l'attente.
+            if (gesture === 'reveal' && revealWait > 0) {
+                return;
+            }
+
             if (needsStartConfirmation(gesture, current.phase, rehearsal)) {
                 setConfirmStart(true);
 
@@ -140,7 +174,7 @@ export default function QuizHost({
 
             play(gesture);
         },
-        [current.phase, rehearsal, play],
+        [current.phase, rehearsal, play, revealWait],
     );
 
     useEffect(() => {
@@ -190,7 +224,7 @@ export default function QuizHost({
                     requestGesture(gesture);
                 }
             } else if (key === 'r') {
-                play('reveal');
+                requestGesture('reveal');
             } else if (key === 't') {
                 play('draw');
             } else if (key === 'q' && canShowQr) {
@@ -437,6 +471,7 @@ export default function QuizHost({
                         phase={current.phase}
                         remaining={current.remaining}
                         correctCount={current.correctCount}
+                        revealWait={revealWait}
                         processing={processing}
                         winnersUrl={rehearsal ? null : winners(target).url}
                         gameModeUrl={
