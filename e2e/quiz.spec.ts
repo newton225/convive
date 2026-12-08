@@ -95,6 +95,7 @@ test('deux invites entres rejoignent le jeu depuis leur billet', async ({
 
 test("la question s'affiche partout, un invite repond juste et l'autre faux", async () => {
     await host.getByTestId('quiz-open-next').click();
+    await host.getByTestId('quiz-start-confirm').click();
     await expect(host.getByTestId('quiz-host-prompt')).toContainText(
         'Bath-Schéba',
     );

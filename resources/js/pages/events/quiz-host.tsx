@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Eye, FlaskConical, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizDrawReel } from '@/components/quiz/quiz-draw-reel';
@@ -13,6 +14,7 @@ import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
+import { needsStartConfirmation } from '@/lib/quiz-start';
 import { cn } from '@/lib/utils';
 import { quizMode } from '@/routes/tenants';
 import {
@@ -78,6 +80,7 @@ export default function QuizHost({
     const [answerCount, setAnswerCount] = useState(state.answerCount);
     const [controlsVisible, setControlsVisible] = useState(true);
     const [qrOpen, setQrOpen] = useState(false);
+    const [confirmStart, setConfirmStart] = useState(false);
     const [processing, setProcessing] = useState(false);
 
     useEffect(() => {
@@ -123,6 +126,20 @@ export default function QuizHost({
         [tenant.slug, event.id, rehearsal],
     );
 
+    // Bouton et barre d'espace passent par ici : la premiere question du vrai jeu se confirme.
+    const requestGesture = useCallback(
+        (gesture: QuizHostGesture) => {
+            if (needsStartConfirmation(gesture, current.phase, rehearsal)) {
+                setConfirmStart(true);
+
+                return;
+            }
+
+            play(gesture);
+        },
+        [current.phase, rehearsal, play],
+    );
+
     useEffect(() => {
         const onKey = (keyEvent: KeyboardEvent) => {
             const element = keyEvent.target;
@@ -163,7 +180,7 @@ export default function QuizHost({
                     !(gesture === 'openNext' && current.remaining === 0)
                 ) {
                     keyEvent.preventDefault();
-                    play(gesture);
+                    requestGesture(gesture);
                 }
             } else if (key === 'r') {
                 play('reveal');
@@ -179,7 +196,15 @@ export default function QuizHost({
         window.addEventListener('keydown', onKey);
 
         return () => window.removeEventListener('keydown', onKey);
-    }, [current.phase, current.remaining, play, processing, qrOpen, canShowQr]);
+    }, [
+        current.phase,
+        current.remaining,
+        play,
+        requestGesture,
+        processing,
+        qrOpen,
+        canShowQr,
+    ]);
 
     const revealed = current.correctOptionIds !== null;
 
@@ -382,6 +407,23 @@ export default function QuizHost({
                 />
             ) : null}
 
+            <ConfirmActionDialog
+                open={confirmStart}
+                onOpenChange={setConfirmStart}
+                title={t('quiz.host.start_confirm.title')}
+                description={t('quiz.host.start_confirm.description', {
+                    event: event.name,
+                    count: current.remaining,
+                })}
+                confirmLabel={t('quiz.host.start_confirm.confirm')}
+                processing={processing}
+                testId="quiz-start-confirm"
+                onConfirm={() => {
+                    setConfirmStart(false);
+                    play('openNext');
+                }}
+            />
+
             {controlsVisible ? (
                 <footer className="space-y-2">
                     <QuizHostControls
@@ -393,7 +435,7 @@ export default function QuizHost({
                         gameModeUrl={quizMode(tenant.slug).url}
                         canShowQr={canShowQr}
                         onShowQr={() => setQrOpen(true)}
-                        onGesture={play}
+                        onGesture={requestGesture}
                         onHide={() => setControlsVisible(false)}
                     />
                     <div className="flex flex-wrap items-center gap-3">
