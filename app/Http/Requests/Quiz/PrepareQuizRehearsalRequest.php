@@ -17,6 +17,8 @@ class PrepareQuizRehearsalRequest extends QuizRehearsalRequest
     {
         return [
             'source' => ['nullable', Rule::in([Quiz::SourceReal, Quiz::SourceDemo])],
+            // Les premieres questions seulement, pour un essai court. Vide : toutes.
+            'questions' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'cards' => ['nullable', 'integer', 'min:0', 'max:'.Quiz::MaxRehearsalCards],
         ];
     }

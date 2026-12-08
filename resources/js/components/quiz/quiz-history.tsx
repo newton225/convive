@@ -66,6 +66,25 @@ export function QuizHistory({ history, rehearsal }: Props) {
                                 ? t('quiz.guest.correct')
                                 : t('quiz.guest.wrong')}
                     </p>
+                    {/* La bonne reponse rappelee en clair sous une reponse fausse ou absente. */}
+                    {entry.correct ? null : (
+                        <p className="text-sm" data-test="quiz-history-answer">
+                            {t('quiz.guest.history.answer', {
+                                answer: entry.question.options
+                                    .filter((option) =>
+                                        entry.correctOptionIds.includes(
+                                            option.id,
+                                        ),
+                                    )
+                                    .map((option) =>
+                                        entry.question.type === 'true_false'
+                                            ? option.text
+                                            : `${option.label}. ${option.text}`,
+                                    )
+                                    .join(' ; '),
+                            })}
+                        </p>
+                    )}
                 </section>
             ))}
         </div>

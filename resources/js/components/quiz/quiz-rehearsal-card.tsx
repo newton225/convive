@@ -58,6 +58,8 @@ export function QuizRehearsalCard({
     const [source, setSource] = useState<QuizRehearsalSource>('demo');
     const [confirmHost, setConfirmHost] = useState(false);
     const [cardCount, setCardCount] = useState('3');
+    // Un essai court par defaut ; le champ vide prend toutes les questions.
+    const [questionLimit, setQuestionLimit] = useState('5');
     const [error, setError] = useState<string>();
 
     const options = {
@@ -67,7 +69,12 @@ export function QuizRehearsalCard({
             setError(undefined);
         },
         onError: (errors: Record<string, string>) =>
-            setError(errors.cards ?? errors.source ?? errors.target_event_id),
+            setError(
+                errors.questions ??
+                    errors.cards ??
+                    errors.source ??
+                    errors.target_event_id,
+            ),
         onFinish: () => {
             setProcessing(false);
             setPending(null);
@@ -76,7 +83,14 @@ export function QuizRehearsalCard({
     const prepare = () =>
         router.post(
             store(target).url,
-            { source, cards: cardCount === '' ? 0 : Number(cardCount) },
+            {
+                source,
+                cards: cardCount === '' ? 0 : Number(cardCount),
+                questions:
+                    source === 'real' && questionLimit !== ''
+                        ? Number(questionLimit)
+                        : null,
+            },
             options,
         );
     const erase = () => router.delete(destroy(target).url, options);
@@ -160,6 +174,26 @@ export function QuizRehearsalCard({
                             data-test="quiz-rehearsal-cards"
                         />
                     </div>
+                    {source === 'real' ? (
+                        <div className="grid gap-2 sm:col-span-2 sm:max-w-xs">
+                            <Label htmlFor="quiz-rehearsal-limit">
+                                {t('quiz.rehearsal.limit')}
+                            </Label>
+                            <Input
+                                id="quiz-rehearsal-limit"
+                                type="number"
+                                min={1}
+                                value={questionLimit}
+                                onChange={(event) =>
+                                    setQuestionLimit(event.target.value)
+                                }
+                                data-test="quiz-rehearsal-limit"
+                            />
+                            <p className="text-muted-foreground text-sm">
+                                {t('quiz.rehearsal.limit_help')}
+                            </p>
+                        </div>
+                    ) : null}
                     <p className="text-muted-foreground text-sm sm:col-span-2">
                         {source === 'real'
                             ? t('quiz.rehearsal.real_warning')

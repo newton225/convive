@@ -113,6 +113,24 @@ class QuizRehearsalCardsTest extends TestCase
         $this->actingAs($editor)->post($openNext)->assertSessionHasNoErrors();
     }
 
+    public function test_l_essai_peut_se_limiter_aux_premieres_questions_importees(): void
+    {
+        $this->tenant->asCurrent(fn () => QuizQuestion::factory()->single()->count(3)->sequence(
+            ['position' => 2, 'prompt' => 'Deuxieme ?'], ['position' => 3, 'prompt' => 'Troisieme ?'], ['position' => 4, 'prompt' => 'Quatrieme ?'],
+        )->create(['quiz_round_id' => $this->realQuestion->quiz_round_id]));
+
+        $this->prepare(['source' => 'real', 'questions' => 2])->assertSessionHasNoErrors();
+
+        $rehearsal = $this->rehearsal();
+        $this->tenant->asCurrent(function () use ($rehearsal) {
+            $this->assertSame(2, $rehearsal->questions()->count());
+            $this->assertSame($this->realQuestion->prompt, $rehearsal->orderedQuestions()->first()?->prompt);
+            $this->assertSame(4, $this->quiz->questions()->count());
+        });
+
+        $this->prepare(['source' => 'real', 'questions' => 0])->assertSessionHasErrors('questions');
+    }
+
     public function test_l_ecran_d_essai_dit_quelles_questions_il_joue(): void
     {
         $this->prepare(['source' => 'real']);

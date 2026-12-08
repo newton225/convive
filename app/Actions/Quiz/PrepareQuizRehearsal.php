@@ -29,14 +29,15 @@ class PrepareQuizRehearsal
 
     /**
      * @param  string|null  $source  Quiz::SourceReal ou Quiz::SourceDemo ; nul : la demonstration
+     * @param  int|null  $limit  les premieres questions importees seulement ; nul : toutes
      */
-    public function handle(Event $event, User $actor, ?string $source = null, int $cards = 0): Quiz
+    public function handle(Event $event, User $actor, ?string $source = null, int $cards = 0, ?int $limit = null): Quiz
     {
         $real = Quiz::forEvent($event);
         // La demonstration par defaut (decision du 2026-12-08) : les vraies questions ne se devoilent que sur un choix.
         $source ??= Quiz::SourceDemo;
 
-        $rehearsal = DB::transaction(function () use ($event, $real, $source, $cards) {
+        $rehearsal = DB::transaction(function () use ($event, $real, $source, $cards, $limit) {
             $this->erase->delete($event);
 
             $rehearsal = Quiz::create([
@@ -49,7 +50,7 @@ class PrepareQuizRehearsal
             ]);
 
             if ($source === Quiz::SourceReal) {
-                $this->copy->handle($real, $rehearsal);
+                $this->copy->handle($real, $rehearsal, $limit);
             } else {
                 $this->import->handle($rehearsal, $this->demoRows());
             }

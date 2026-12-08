@@ -1,5 +1,12 @@
 import { router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ChevronDown,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { QuizQuestionForm } from '@/components/quiz/quiz-question-form';
@@ -7,6 +14,11 @@ import { QuizRoundNameForm } from '@/components/quiz/quiz-round-name-form';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import type { QuizQuestionSelection } from '@/hooks/use-quiz-question-selection';
 import { useTranslation } from '@/hooks/use-translation';
 import { destroy as destroyQuestion } from '@/routes/tenants/events/quiz/questions';
@@ -22,6 +34,8 @@ type Props = {
     onMove: (direction: -1 | 1) => void;
     isFirst: boolean;
     isLast: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 };
 
 /**
@@ -37,6 +51,8 @@ export function QuizRoundCard({
     onMove,
     isFirst,
     isLast,
+    open,
+    onOpenChange,
 }: Props) {
     const { t } = useTranslation();
     const [renaming, setRenaming] = useState(false);
@@ -68,7 +84,9 @@ export function QuizRoundCard({
         });
 
     return (
-        <section
+        <Collapsible
+            open={open}
+            onOpenChange={onOpenChange}
             className="space-y-4 rounded-xl bg-white p-5 dark:bg-neutral-900"
             data-test="quiz-round"
         >
@@ -93,14 +111,28 @@ export function QuizRoundCard({
                             data-test="quiz-round-select"
                         />
                     ) : null}
-                    <div>
-                        <h2 className="text-lg font-semibold">{round.name}</h2>
-                        <p className="text-muted-foreground text-sm">
-                            {t('quiz.editor.question_count', {
-                                count: round.questions.length,
-                            })}
-                        </p>
-                    </div>
+                    {/* Le titre deploie et reduit la manche ; case et fleches restent a part. */}
+                    <h2>
+                        <CollapsibleTrigger
+                            className="group focus-visible:ring-ring flex items-start gap-2 rounded text-left focus-visible:ring-2 focus-visible:outline-none"
+                            data-test="quiz-round-toggle"
+                        >
+                            <ChevronDown
+                                className="mt-1.5 size-4 shrink-0 transition-transform duration-200 group-data-[state=closed]:-rotate-90"
+                                aria-hidden="true"
+                            />
+                            <span>
+                                <span className="block text-lg font-semibold">
+                                    {round.name}
+                                </span>
+                                <span className="text-muted-foreground block text-sm">
+                                    {t('quiz.editor.question_count', {
+                                        count: round.questions.length,
+                                    })}
+                                </span>
+                            </span>
+                        </CollapsibleTrigger>
+                    </h2>
                 </div>
                 {canManage ? (
                     <div className="flex flex-wrap gap-2">
@@ -125,7 +157,10 @@ export function QuizRoundCard({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setRenaming(!renaming)}
+                            onClick={() => {
+                                onOpenChange(true);
+                                setRenaming(!renaming);
+                            }}
                         >
                             <Pencil />
                             {t('quiz.editor.rename')}
@@ -145,130 +180,132 @@ export function QuizRoundCard({
                 ) : null}
             </header>
 
-            {renaming ? (
-                <QuizRoundNameForm
-                    tenantSlug={tenantSlug}
-                    eventId={eventId}
-                    round={round}
-                    onDone={() => setRenaming(false)}
-                />
-            ) : null}
+            <CollapsibleContent className="space-y-4">
+                {renaming ? (
+                    <QuizRoundNameForm
+                        tenantSlug={tenantSlug}
+                        eventId={eventId}
+                        round={round}
+                        onDone={() => setRenaming(false)}
+                    />
+                ) : null}
 
-            {round.questions.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                    {t('quiz.editor.round_empty')}
-                </p>
-            ) : (
-                <ol className="space-y-3">
-                    {round.questions.map((question, index) => (
-                        <li
-                            key={question.id}
-                            className="bg-muted/40 space-y-2 rounded-lg p-4"
-                            data-test="quiz-question"
-                        >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="flex items-start gap-3">
-                                    {canManage && !question.isPlayed ? (
-                                        <Checkbox
-                                            className="mt-1"
-                                            checked={selection.isSelected(
-                                                question.id,
-                                            )}
-                                            onCheckedChange={(checked) =>
-                                                selection.toggle(
-                                                    [question.id],
-                                                    checked === true,
-                                                )
-                                            }
-                                            aria-label={t(
-                                                'quiz.editor.durations.select_question',
-                                                { number: index + 1 },
-                                            )}
-                                            data-test="quiz-question-select"
-                                        />
-                                    ) : null}
-                                    <p className="font-medium">
-                                        {index + 1}. {question.prompt}
-                                    </p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <StatusBadge tone="neutral">
-                                        {t(`quiz.types.${question.type}`)}
-                                    </StatusBadge>
-                                    <span className="text-muted-foreground text-xs">
-                                        {question.durationSeconds} s
-                                    </span>
-                                    {question.isPlayed ? (
-                                        <StatusBadge tone="success">
-                                            {t('quiz.editor.played')}
+                {round.questions.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                        {t('quiz.editor.round_empty')}
+                    </p>
+                ) : (
+                    <ol className="space-y-3">
+                        {round.questions.map((question, index) => (
+                            <li
+                                key={question.id}
+                                className="bg-muted/40 space-y-2 rounded-lg p-4"
+                                data-test="quiz-question"
+                            >
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="flex items-start gap-3">
+                                        {canManage && !question.isPlayed ? (
+                                            <Checkbox
+                                                className="mt-1"
+                                                checked={selection.isSelected(
+                                                    question.id,
+                                                )}
+                                                onCheckedChange={(checked) =>
+                                                    selection.toggle(
+                                                        [question.id],
+                                                        checked === true,
+                                                    )
+                                                }
+                                                aria-label={t(
+                                                    'quiz.editor.durations.select_question',
+                                                    { number: index + 1 },
+                                                )}
+                                                data-test="quiz-question-select"
+                                            />
+                                        ) : null}
+                                        <p className="font-medium">
+                                            {index + 1}. {question.prompt}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <StatusBadge tone="neutral">
+                                            {t(`quiz.types.${question.type}`)}
                                         </StatusBadge>
-                                    ) : null}
+                                        <span className="text-muted-foreground text-xs">
+                                            {question.durationSeconds} s
+                                        </span>
+                                        {question.isPlayed ? (
+                                            <StatusBadge tone="success">
+                                                {t('quiz.editor.played')}
+                                            </StatusBadge>
+                                        ) : null}
+                                    </div>
                                 </div>
-                            </div>
-                            <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                                {question.options.map((option) => (
-                                    <li
-                                        key={option.id}
-                                        className={
-                                            option.isCorrect
-                                                ? 'font-semibold'
-                                                : 'text-muted-foreground'
-                                        }
-                                    >
-                                        {question.type === 'true_false'
-                                            ? t(
-                                                  option.label === 'Vrai'
-                                                      ? 'quiz.true'
-                                                      : 'quiz.false',
-                                              )
-                                            : `${option.label}. ${option.text}`}
-                                        {option.isCorrect
-                                            ? ` (${t('quiz.editor.fields.correct')})`
-                                            : null}
-                                    </li>
-                                ))}
-                            </ul>
-                            {canManage && !question.isPlayed ? (
-                                <div className="flex gap-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setEditing(question)}
-                                        data-test="quiz-question-edit"
-                                    >
-                                        <Pencil />
-                                        {t('quiz.editor.edit_question')}
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                            setDeletingQuestion(question)
-                                        }
-                                        data-test="quiz-question-delete"
-                                    >
-                                        <Trash2 />
-                                        {t(
-                                            'quiz.editor.delete_question.action',
-                                        )}
-                                    </Button>
-                                </div>
-                            ) : null}
-                        </li>
-                    ))}
-                </ol>
-            )}
+                                <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                                    {question.options.map((option) => (
+                                        <li
+                                            key={option.id}
+                                            className={
+                                                option.isCorrect
+                                                    ? 'font-semibold'
+                                                    : 'text-muted-foreground'
+                                            }
+                                        >
+                                            {question.type === 'true_false'
+                                                ? t(
+                                                      option.label === 'Vrai'
+                                                          ? 'quiz.true'
+                                                          : 'quiz.false',
+                                                  )
+                                                : `${option.label}. ${option.text}`}
+                                            {option.isCorrect
+                                                ? ` (${t('quiz.editor.fields.correct')})`
+                                                : null}
+                                        </li>
+                                    ))}
+                                </ul>
+                                {canManage && !question.isPlayed ? (
+                                    <div className="flex gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setEditing(question)}
+                                            data-test="quiz-question-edit"
+                                        >
+                                            <Pencil />
+                                            {t('quiz.editor.edit_question')}
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                setDeletingQuestion(question)
+                                            }
+                                            data-test="quiz-question-delete"
+                                        >
+                                            <Trash2 />
+                                            {t(
+                                                'quiz.editor.delete_question.action',
+                                            )}
+                                        </Button>
+                                    </div>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ol>
+                )}
 
-            {canManage ? (
-                <Button
-                    variant="outline"
-                    onClick={() => setEditing('new')}
-                    data-test="quiz-question-add"
-                >
-                    <Plus />
-                    {t('quiz.editor.add_question')}
-                </Button>
-            ) : null}
+                {canManage ? (
+                    <Button
+                        variant="outline"
+                        onClick={() => setEditing('new')}
+                        data-test="quiz-question-add"
+                    >
+                        <Plus />
+                        {t('quiz.editor.add_question')}
+                    </Button>
+                ) : null}
+            </CollapsibleContent>
 
             {editing !== null ? (
                 <QuizQuestionForm
@@ -329,6 +366,6 @@ export function QuizRoundCard({
                     )
                 }
             />
-        </section>
+        </Collapsible>
     );
 }

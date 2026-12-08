@@ -88,4 +88,27 @@ describe('QuizAnswerRecap', () => {
 
         expect(screen.queryByText('quiz.guest.your_choice')).toBeNull();
     });
+
+    it('distingue un choix faux, une fois la reponse revelee seulement', () => {
+        const { rerender } = render(
+            <QuizAnswerRecap
+                question={question}
+                chosenOptionIds={[12]}
+                correctOptionIds={null}
+            />,
+        );
+
+        expect(option('Elie')?.getAttribute('data-wrong')).toBeNull();
+
+        rerender(
+            <QuizAnswerRecap
+                question={question}
+                chosenOptionIds={[12]}
+                correctOptionIds={[11]}
+            />,
+        );
+
+        expect(option('Elie')?.getAttribute('data-wrong')).toBe('true');
+        expect(option('Samuel')?.getAttribute('data-wrong')).toBeNull();
+    });
 });

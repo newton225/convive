@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Presentation, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import Heading from '@/components/heading';
 import { QuizCopyDialog } from '@/components/quiz/quiz-copy-dialog';
 import { QuizDurationsForm } from '@/components/quiz/quiz-durations-form';
@@ -8,10 +10,12 @@ import { QuizImportDialog } from '@/components/quiz/quiz-import-dialog';
 import { QuizRehearsalCard } from '@/components/quiz/quiz-rehearsal-card';
 import { QuizRoundCard } from '@/components/quiz/quiz-round-card';
 import { QuizRoundNameForm } from '@/components/quiz/quiz-round-name-form';
+import { QuizRoundsToolbar } from '@/components/quiz/quiz-rounds-toolbar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useQuizQuestionSelection } from '@/hooks/use-quiz-question-selection';
+import { useQuizRoundsDisplay } from '@/hooks/use-quiz-rounds-display';
 import { translate, useTranslation } from '@/hooks/use-translation';
 import { can, Permission } from '@/lib/permissions';
 import { index as eventsIndex } from '@/routes/tenants/events';
@@ -50,7 +54,9 @@ export default function EventQuiz({
     const canManage = can(permissions, Permission.QuizManage);
     const canHost = can(permissions, Permission.QuizHost);
     const target: [string, number] = [tenant.slug, event.id];
+    const [confirmHost, setConfirmHost] = useState(false);
     const selection = useQuizQuestionSelection(quiz.rounds);
+    const display = useQuizRoundsDisplay(quiz.rounds.map((round) => round.id));
 
     const move = (index: number, direction: -1 | 1) => {
         const ids = quiz.rounds.map((round) => round.id);
@@ -99,16 +105,12 @@ export default function EventQuiz({
                                         {t('quiz.editor.winners_link')}
                                     </Link>
                                 </Button>
-                                <Button asChild>
-                                    <a
-                                        href={host(target).url}
-                                        target="_blank"
-                                        rel="noopener"
-                                        data-test="quiz-host-link"
-                                    >
-                                        <Presentation />
-                                        {t('quiz.editor.host_link')}
-                                    </a>
+                                <Button
+                                    onClick={() => setConfirmHost(true)}
+                                    data-test="quiz-host-link"
+                                >
+                                    <Presentation />
+                                    {t('quiz.editor.host_link')}
                                 </Button>
                             </>
                         ) : null}
@@ -165,6 +167,10 @@ export default function EventQuiz({
                     />
                 ) : null}
 
+                {quiz.rounds.length > 0 ? (
+                    <QuizRoundsToolbar display={display} />
+                ) : null}
+
                 {quiz.rounds.length === 0 ? (
                     <p
                         className="text-muted-foreground rounded-xl bg-white p-5 text-sm dark:bg-neutral-900"
@@ -184,6 +190,10 @@ export default function EventQuiz({
                             onMove={(direction) => move(index, direction)}
                             isFirst={index === 0}
                             isLast={index === quiz.rounds.length - 1}
+                            open={display.isOpen(round.id)}
+                            onOpenChange={(open) =>
+                                display.toggle(round.id, open)
+                            }
                         />
                     ))
                 )}
@@ -196,6 +206,21 @@ export default function EventQuiz({
                         />
                     </section>
                 ) : null}
+                {/* Le vrai jeu, a ne pas confondre avec l'essai : on le confirme avant d'ouvrir l'ecran. */}
+                <ConfirmActionDialog
+                    open={confirmHost}
+                    onOpenChange={setConfirmHost}
+                    title={t('quiz.editor.host_confirm.title')}
+                    description={t('quiz.editor.host_confirm.description', {
+                        event: event.name,
+                    })}
+                    confirmLabel={t('quiz.editor.host_confirm.confirm')}
+                    testId="quiz-host-link-confirm"
+                    onConfirm={() => {
+                        setConfirmHost(false);
+                        window.open(host(target).url, '_blank', 'noopener');
+                    }}
+                />
             </div>
         </>
     );

@@ -4,7 +4,10 @@ import type { QuizHistory as History } from '@/types';
 import { QuizHistory } from './quiz-history';
 
 vi.mock('@/hooks/use-translation', () => ({
-    useTranslation: () => ({ t: (key: string) => key, locale: 'fr' }),
+    useTranslation: () => ({
+        t: (key: string, params?: { answer?: string }) => params?.answer ?? key,
+        locale: 'fr',
+    }),
 }));
 
 const history = (wins: number[]): History => ({
@@ -49,5 +52,14 @@ describe('QuizHistory', () => {
         expect(screen.getByText('quiz.guest.history.no_win')).toBeTruthy();
         expect(screen.getByText('Qui a oint David ?')).toBeTruthy();
         expect(screen.getByText('quiz.guest.correct_option')).toBeTruthy();
+    });
+
+    it('rappelle la bonne reponse sous une reponse fausse', () => {
+        render(<QuizHistory history={history([])} rehearsal={false} />);
+
+        expect(
+            document.querySelector('[data-test="quiz-history-answer"]')
+                ?.textContent,
+        ).toContain('A. Samuel');
     });
 });

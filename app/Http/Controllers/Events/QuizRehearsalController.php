@@ -27,7 +27,15 @@ class QuizRehearsalController extends Controller
     {
         $source = $request->validated('source');
 
-        $prepare->handle($event, $request->user(), $source === null ? null : (string) $source, (int) $request->validated('cards'));
+        $limit = $request->validated('questions');
+
+        $prepare->handle(
+            $event,
+            $request->user(),
+            $source === null ? null : (string) $source,
+            (int) $request->validated('cards'),
+            $limit === null ? null : (int) $limit,
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.rehearsal_prepared')]);
 

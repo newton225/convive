@@ -113,6 +113,13 @@ test("l'organisateur importe la premiere serie par collage", async () => {
     await owner.getByTestId('quiz-import-confirm').click();
 
     await expect(owner.getByText('10 questions ajoutées.')).toBeVisible();
+
+    // Les manches se reduisent et se redeploient.
+    await expect(owner.getByTestId('quiz-question').first()).toBeVisible();
+    await owner.getByTestId('quiz-rounds-collapse').click();
+    await expect(owner.getByTestId('quiz-question')).toHaveCount(0);
+    await owner.getByTestId('quiz-rounds-expand').click();
+    await expect(owner.getByTestId('quiz-question').first()).toBeVisible();
 });
 
 test("la partie d'essai se joue avec les questions importees, sans toucher au vrai jeu, puis s'efface", async ({
@@ -124,10 +131,12 @@ test("la partie d'essai se joue avec les questions importees, sans toucher au vr
     await owner
         .getByRole('option', { name: 'Mes questions importées' })
         .click();
+    // Un essai court : les trois premieres questions seulement.
+    await owner.getByTestId('quiz-rehearsal-limit').fill('3');
     await owner.getByTestId('quiz-rehearsal-cards').fill('0');
     await owner.getByTestId('quiz-rehearsal-prepare').click();
     await expect(owner.getByTestId('quiz-rehearsal-status')).toContainText(
-        '10 questions',
+        '3 questions',
     );
 
     // Avec ses vraies questions, animer l'essai se confirme.

@@ -17,11 +17,16 @@ class CopyQuizQuestions
     public function __construct(private ImportQuizQuestions $import) {}
 
     /**
+     * @param  int|null  $limit  les premieres questions seulement ; nul : toutes
      * @return int the number of questions copied
      */
-    public function handle(Quiz $source, Quiz $target): int
+    public function handle(Quiz $source, Quiz $target, ?int $limit = null): int
     {
         $questions = $source->orderedQuestions();
+
+        if ($limit !== null) {
+            $questions = $questions->take($limit);
+        }
 
         if ($questions->isEmpty()) {
             throw ValidationException::withMessages(['target_event_id' => __('quiz.copy.errors.empty')]);
