@@ -39,7 +39,7 @@ class JoinQuizTest extends TestCase
     {
         parent::setUp();
 
-        EventBus::fake([QuizStateChanged::class]);
+        EventBus::fake([QuizStateChanged::class, QuizPlayerCountChanged::class]);
         $this->tenant = $this->quizTenant();
         $this->event = $this->quizEvent($this->tenant);
         $this->quiz = $this->quizFor($this->tenant, $this->event);
@@ -207,16 +207,17 @@ class JoinQuizTest extends TestCase
 
     public function test_le_nombre_de_joueurs_est_diffuse_a_chaque_arrivee_et_a_chaque_liberation(): void
     {
-        EventBus::fake([QuizStateChanged::class, QuizPlayerCountChanged::class]);
         $ticket = $this->quizTicket($this->tenant, $this->event);
 
         $this->joinByLink($ticket)->assertRedirect();
 
         EventBus::assertDispatched(QuizPlayerCountChanged::class, fn (QuizPlayerCountChanged $sent) => $sent->count === 1);
-        $this->tenant->asCurrent(function () {
+        // Cree avant d'entrer dans l'organisation : la fabrique ouvre aussi une organisation personnelle.
+        $agent = User::factory()->create();
+        $this->tenant->asCurrent(function () use ($agent) {
             $this->assertSame(1, QuizStatePresenter::forScreen($this->quiz)['playerCount']);
 
-            app(HostQuiz::class)->releasePlayer(QuizPlayer::sole(), User::factory()->create());
+            app(HostQuiz::class)->releasePlayer(QuizPlayer::sole(), $agent);
 
             $this->assertSame(0, QuizStatePresenter::forScreen($this->quiz)['playerCount']);
         });
