@@ -3,6 +3,7 @@ import { Presentation, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import Heading from '@/components/heading';
+import { ProductTourButton } from '@/components/product-tour-button';
 import { QuizCopyDialog } from '@/components/quiz/quiz-copy-dialog';
 import { QuizDurationsForm } from '@/components/quiz/quiz-durations-form';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
@@ -77,12 +78,15 @@ export default function EventQuiz({
                         description={`${event.name} · ${t('quiz.description')}`}
                     />
                     <div className="flex flex-wrap gap-2">
+                        <ProductTourButton tour="quiz" />
                         <QuizGuideDialog />
                         {canManage ? (
-                            <QuizImportDialog
-                                tenantSlug={tenant.slug}
-                                eventId={event.id}
-                            />
+                            <div data-tour="quiz-import">
+                                <QuizImportDialog
+                                    tenantSlug={tenant.slug}
+                                    eventId={event.id}
+                                />
+                            </div>
                         ) : null}
                         {canManage &&
                         quiz.rounds.some(
@@ -100,6 +104,7 @@ export default function EventQuiz({
                                     <Link
                                         href={winners(target).url}
                                         data-test="quiz-winners-link"
+                                        data-tour="quiz-winners"
                                     >
                                         <Trophy />
                                         {t('quiz.editor.winners_link')}
@@ -108,6 +113,7 @@ export default function EventQuiz({
                                 <Button
                                     onClick={() => setConfirmHost(true)}
                                     data-test="quiz-host-link"
+                                    data-tour="quiz-host"
                                 >
                                     <Presentation />
                                     {t('quiz.editor.host_link')}
@@ -117,7 +123,10 @@ export default function EventQuiz({
                     </div>
                 </div>
 
-                <section className="space-y-2 rounded-xl bg-white p-5 dark:bg-neutral-900">
+                <section
+                    data-tour="quiz-settings"
+                    className="space-y-2 rounded-xl bg-white p-5 dark:bg-neutral-900"
+                >
                     <h2 className="font-semibold">
                         {t('quiz.editor.settings_title')}
                     </h2>
@@ -144,18 +153,43 @@ export default function EventQuiz({
                             </p>
                         </div>
                     </div>
+                    <div className="flex items-start gap-3">
+                        <Checkbox
+                            id="quiz-shuffle"
+                            checked={quiz.shuffleQuestions}
+                            disabled={!canManage || quiz.started}
+                            onCheckedChange={(checked) =>
+                                router.put(
+                                    settings(target).url,
+                                    { shuffle_questions: checked === true },
+                                    { preserveScroll: true },
+                                )
+                            }
+                            data-test="quiz-shuffle"
+                        />
+                        <div className="space-y-1">
+                            <Label htmlFor="quiz-shuffle">
+                                {t('quiz.editor.shuffle')}
+                            </Label>
+                            <p className="text-muted-foreground text-sm">
+                                {t('quiz.editor.shuffle_help')}
+                            </p>
+                        </div>
+                    </div>
                 </section>
 
                 {canManage || canHost ? (
-                    <QuizRehearsalCard
-                        tenantSlug={tenant.slug}
-                        eventId={event.id}
-                        rehearsal={rehearsal}
-                        canManage={canManage}
-                        hasQuestions={quiz.rounds.some(
-                            (round) => round.questions.length > 0,
-                        )}
-                    />
+                    <div data-tour="quiz-rehearsal">
+                        <QuizRehearsalCard
+                            tenantSlug={tenant.slug}
+                            eventId={event.id}
+                            rehearsal={rehearsal}
+                            canManage={canManage}
+                            hasQuestions={quiz.rounds.some(
+                                (round) => round.questions.length > 0,
+                            )}
+                        />
+                    </div>
                 ) : null}
 
                 {canManage && quiz.rounds.length > 0 ? (
@@ -168,7 +202,9 @@ export default function EventQuiz({
                 ) : null}
 
                 {quiz.rounds.length > 0 ? (
-                    <QuizRoundsToolbar display={display} />
+                    <div data-tour="quiz-rounds">
+                        <QuizRoundsToolbar display={display} />
+                    </div>
                 ) : null}
 
                 {quiz.rounds.length === 0 ? (

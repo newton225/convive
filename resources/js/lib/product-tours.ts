@@ -19,6 +19,7 @@ export type ProductTourId =
     | 'claims'
     | 'audit'
     | 'units'
+    | 'quiz'
     | 'payment_accounts'
     | 'reconciliation'
     | 'organisation'
@@ -42,6 +43,7 @@ export const productTours: Record<ProductTourId, ProductTourStep[]> = {
         { anchor: 'nav-events', key: 'events', side: 'right' },
         { anchor: 'nav-treasury', key: 'treasury', side: 'right' },
         { anchor: 'nav-entry-control', key: 'entry_control', side: 'right' },
+        { anchor: 'nav-game-mode', key: 'game_mode', side: 'right' },
         { anchor: 'nav-organisation', key: 'organisation', side: 'right' },
         { anchor: 'notifications', key: 'notifications', side: 'bottom' },
         { anchor: 'user-menu', key: 'account', side: 'right' },
@@ -137,6 +139,16 @@ export const productTours: Record<ProductTourId, ProductTourStep[]> = {
         { key: 'intro' },
         { anchor: 'audit-filters', key: 'filters', side: 'bottom' },
         { anchor: 'audit-table', key: 'table', side: 'top' },
+        { key: 'after' },
+    ],
+    quiz: [
+        { key: 'intro' },
+        { anchor: 'quiz-import', key: 'import', side: 'bottom' },
+        { anchor: 'quiz-settings', key: 'settings', side: 'bottom' },
+        { anchor: 'quiz-rounds', key: 'rounds', side: 'top' },
+        { anchor: 'quiz-rehearsal', key: 'rehearsal', side: 'top' },
+        { anchor: 'quiz-host', key: 'host', side: 'bottom' },
+        { anchor: 'quiz-winners', key: 'winners', side: 'bottom' },
         { key: 'after' },
     ],
     units: [

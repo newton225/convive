@@ -35,7 +35,7 @@ class QuizWinnerController extends Controller
         $tab = in_array($request->input('filter.tab'), self::Tabs, true) ? $request->input('filter.tab') : 'winners';
         $search = trim((string) $request->input('filter.search', ''));
         $matchesRegistration = fn (Builder $registration) => $registration->where(fn (Builder $any) => UnaccentedSearch::apply($any, ['name', 'reference'], $search));
-        $positions = $quiz->orderedQuestions()->pluck('id')->flip();
+        $positions = $quiz->askedOrder()->pluck('id')->flip();
 
         if ($tab === 'winners') {
             $query = QuizDraw::query()

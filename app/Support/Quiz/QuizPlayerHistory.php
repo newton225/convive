@@ -21,7 +21,7 @@ final class QuizPlayerHistory
      */
     public static function for(Quiz $quiz, QuizPlayer $player): array
     {
-        $ordered = $quiz->orderedQuestions();
+        $ordered = $quiz->askedOrder();
         $answers = QuizAnswer::where('quiz_player_id', $player->id)->get()->keyBy('quiz_question_id');
         $details = QuizQuestion::with(['options', 'round', 'draw'])
             ->whereKey($ordered->pluck('id')->all())

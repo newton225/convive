@@ -36,6 +36,9 @@ export type QuizEditorRound = {
 export type QuizEditor = {
     id: number;
     requiresArrival: boolean;
+    shuffleQuestions: boolean;
+    // Une question jouee : l'ordre ne change plus.
+    started: boolean;
     phase: QuizPhaseValue;
     rounds: QuizEditorRound[];
 };

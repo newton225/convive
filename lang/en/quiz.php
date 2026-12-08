@@ -54,6 +54,8 @@ return [
             'unknown' => 'One of the ticked questions is no longer in this quiz. Reload the page.',
             'seconds' => 'Time to answer (seconds)',
         ],
+        'shuffle' => 'Ask the questions of each round in random order',
+        'shuffle_help' => 'Rounds keep their order. The draw happens when each question starts, and the setting is locked after the first one.',
         'requires_arrival' => 'Only tickets scanned at the door can play',
         'requires_arrival_help' => 'Prevents playing from a photo of the projected QR code. Turn it off only if tickets are not scanned at the door.',
         'add_round' => 'Add a round',
@@ -102,6 +104,7 @@ return [
             'confirm' => 'Delete',
         ],
         'errors' => [
+            'shuffle_started' => 'The game has started: the question order can no longer change.',
             'no_correct' => 'Mark at least one correct answer.',
             'single_with_many' => 'A single choice or true or false question has only one correct answer.',
             'played' => 'This question has already been played: it can no longer change.',

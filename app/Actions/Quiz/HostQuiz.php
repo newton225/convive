@@ -32,7 +32,7 @@ class HostQuiz
             $this->ensureEventRunning($quiz);
             $this->ensurePhase($quiz, $quiz->phase->canOpenNext());
 
-            $question = $quiz->orderedQuestions()->first(fn (QuizQuestion $candidate) => ! $candidate->isPlayed());
+            $question = $quiz->nextQuestion();
 
             if ($question === null) {
                 throw ValidationException::withMessages(['quiz' => __('quiz.host.errors.none_left')]);

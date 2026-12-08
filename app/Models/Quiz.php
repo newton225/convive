@@ -22,6 +22,7 @@ use Illuminate\Support\Collection;
  * @property int $id
  * @property int $event_id
  * @property bool $requires_arrival
+ * @property bool $shuffle_questions
  * @property bool $is_rehearsal
  * @property string|null $rehearsal_code
  * @property string|null $rehearsal_source
@@ -34,7 +35,7 @@ use Illuminate\Support\Collection;
  * @property-read Event $event
  * @property-read QuizQuestion|null $currentQuestion
  */
-#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'rehearsal_source', 'requires_arrival', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
+#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'rehearsal_source', 'requires_arrival', 'shuffle_questions', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
 class Quiz extends Model
 {
     /** @use HasFactory<QuizFactory> */
@@ -69,6 +70,7 @@ class Quiz extends Model
      */
     protected $attributes = [
         'requires_arrival' => true,
+        'shuffle_questions' => false,
         'is_rehearsal' => false,
         'phase' => 'idle',
     ];
@@ -205,6 +207,38 @@ class Quiz extends Model
     }
 
     /**
+     * Pick the question to open next : the first round with something left to play, then its first
+     * question, or one drawn at random when the quiz shuffles.
+     */
+    public function nextQuestion(): ?QuizQuestion
+    {
+        $left = $this->orderedQuestions()->reject(fn (QuizQuestion $question) => $question->isPlayed())->values();
+        $first = $left->first();
+
+        if ($first === null || ! $this->shuffle_questions) {
+            return $first;
+        }
+
+        $round = $left->where('quiz_round_id', $first->quiz_round_id)->values();
+
+        // Tire au serveur au moment de lancer : la suite n'est ecrite nulle part.
+        return $round->get(random_int(0, $round->count() - 1));
+    }
+
+    /**
+     * Get the questions as numbered to the room : the played ones in the order they were asked, then the
+     * others as typed. Sans melange, c'est l'ordre saisi.
+     *
+     * @return Collection<int, QuizQuestion>
+     */
+    public function askedOrder(): Collection
+    {
+        [$played, $left] = $this->orderedQuestions()->partition(fn (QuizQuestion $question) => $question->isPlayed());
+
+        return $played->sortBy('played_at')->concat($left)->values();
+    }
+
+    /**
      * Get the questions in playing order : round after round, question after question.
      *
      * @return Collection<int, QuizQuestion>
@@ -229,6 +263,7 @@ class Quiz extends Model
     {
         return [
             'requires_arrival' => 'boolean',
+            'shuffle_questions' => 'boolean',
             'is_rehearsal' => 'boolean',
             'phase' => QuizPhase::class,
             'opened_at' => 'datetime',

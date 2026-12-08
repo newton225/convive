@@ -96,6 +96,7 @@ export function AppSidebar() {
                   }),
                   ...only(allowed(Permission.QuizHost), {
                       title: t('navigation.game_mode'),
+                      tourId: 'nav-game-mode',
                       href: quizMode(tenant.slug),
                       icon: Gamepad2,
                   }),

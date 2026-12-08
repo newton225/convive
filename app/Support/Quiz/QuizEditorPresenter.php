@@ -23,6 +23,8 @@ final class QuizEditorPresenter
         return [
             'id' => $quiz->id,
             'requiresArrival' => $quiz->requires_arrival,
+            'shuffleQuestions' => $quiz->shuffle_questions,
+            'started' => $quiz->questions()->whereNotNull('played_at')->exists(),
             'phase' => $quiz->phase->value,
             'rounds' => $quiz->rounds->map(fn (QuizRound $round) => [
                 'id' => $round->id,

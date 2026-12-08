@@ -45,6 +45,7 @@ class PrepareQuizRehearsal
                 'is_rehearsal' => true,
                 'rehearsal_code' => bin2hex(random_bytes(32)),
                 'rehearsal_source' => $source,
+                'shuffle_questions' => $real->shuffle_questions,
                 // Sans carte, il n'y a pas d'entree a simuler ; avec, le reglage du vrai jeu s'applique.
                 'requires_arrival' => $cards > 0 && $real->requires_arrival,
             ]);

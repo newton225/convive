@@ -54,6 +54,8 @@ return [
             'unknown' => 'Une des questions cochées n\'est plus dans ce jeu. Rechargez la page.',
             'seconds' => 'Durée pour répondre (secondes)',
         ],
+        'shuffle' => 'Poser les questions de chaque manche dans un ordre aléatoire',
+        'shuffle_help' => 'Les manches gardent leur ordre. Le tirage se fait au lancement de chaque question, et le réglage ne change plus après la première.',
         'requires_arrival' => 'Réserver le jeu aux billets passés à l\'entrée',
         'requires_arrival_help' => 'Empêche de jouer depuis une photo du QR code projeté. À désactiver seulement si les billets ne sont pas scannés à l\'entrée.',
         'add_round' => 'Ajouter une manche',
@@ -102,6 +104,7 @@ return [
             'confirm' => 'Supprimer',
         ],
         'errors' => [
+            'shuffle_started' => 'La partie a commencé : l’ordre des questions ne change plus.',
             'no_correct' => 'Indiquez au moins une bonne réponse.',
             'single_with_many' => 'Une question à choix unique ou vrai ou faux n\'a qu\'une bonne réponse.',
             'played' => 'Cette question a déjà été jouée : elle ne se modifie plus.',

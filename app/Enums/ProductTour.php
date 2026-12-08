@@ -21,6 +21,7 @@ enum ProductTour: string
     case Claims = 'claims';
     case Audit = 'audit';
     case Units = 'units';
+    case Quiz = 'quiz';
     case PaymentAccounts = 'payment_accounts';
     case Reconciliation = 'reconciliation';
     case Organisation = 'organisation';

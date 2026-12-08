@@ -25,7 +25,7 @@ final class QuizStatePresenter
     public static function forScreen(Quiz $quiz): array
     {
         $quiz->refresh();
-        $ordered = $quiz->orderedQuestions();
+        $ordered = $quiz->askedOrder();
         $question = $quiz->current_question_id === null
             ? null
             : QuizQuestion::with(['options', 'round', 'draw.winner.ticket.registration.tableAssignment.seatingTable'])->find($quiz->current_question_id);

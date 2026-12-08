@@ -18,7 +18,8 @@ class UpdateQuizSettingsRequest extends QuizRequest
     public function rules(): array
     {
         return [
-            'requires_arrival' => ['required', 'boolean'],
+            'requires_arrival' => ['required_without:shuffle_questions', 'boolean'],
+            'shuffle_questions' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -18,6 +18,7 @@ use App\Support\Quiz\QuizEditorPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,11 +63,18 @@ class QuizController extends Controller
     public function settings(UpdateQuizSettingsRequest $request, Tenant $tenant, Event $event): RedirectResponse
     {
         $quiz = Quiz::forEvent($event);
-        $before = (bool) $quiz->requires_arrival;
-        $quiz->update(['requires_arrival' => $request->boolean('requires_arrival')]);
+        $settings = array_map(fn (mixed $value) => (bool) $value, $request->safe()->only(['requires_arrival', 'shuffle_questions']));
+        $before = ['requires_arrival' => $quiz->requires_arrival, 'shuffle_questions' => $quiz->shuffle_questions];
+        $changed = array_filter($settings, fn (bool $value, string $key) => $value !== $before[$key], ARRAY_FILTER_USE_BOTH);
 
-        if ($quiz->requires_arrival !== $before) {
-            QuizAudit::record($event, $request->user(), AuditLogType::QuizSettingsUpdated, ['requires_arrival' => $quiz->requires_arrival], ['requires_arrival' => $before]);
+        // L'ordre ne change plus une fois la premiere question jouee.
+        if (array_key_exists('shuffle_questions', $changed) && $quiz->questions()->whereNotNull('played_at')->exists()) {
+            throw ValidationException::withMessages(['shuffle_questions' => __('quiz.editor.errors.shuffle_started')]);
+        }
+
+        if ($changed !== []) {
+            $quiz->update($changed);
+            QuizAudit::record($event, $request->user(), AuditLogType::QuizSettingsUpdated, $changed, array_intersect_key($before, $changed));
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.settings_saved')]);

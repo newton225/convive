@@ -8,6 +8,41 @@ return [
     // The braces are filled in by driver.js, not by the translation.
     'progress' => 'Step {{current}} of {{total}}',
 
+    'quiz' => [
+        'intro' => [
+            'title' => 'The quiz game',
+            'body' => 'Multiple-choice questions projected during the event, played on guests’ phones, with a winner per question. Here is how to prepare it.',
+        ],
+        'import' => [
+            'title' => 'Add the questions',
+            'body' => 'Paste a text or drop an Excel or CSV file: a preview is shown before anything is saved. You can also type them one by one.',
+        ],
+        'settings' => [
+            'title' => 'Settings',
+            'body' => 'Require entry through the door before playing or not, and ask each round’s questions in the typed order or at random.',
+        ],
+        'rounds' => [
+            'title' => 'Rounds',
+            'body' => 'Expand or collapse rounds. The arrows change their order, and the boxes let you set a duration for several questions.',
+        ],
+        'rehearsal' => [
+            'title' => 'Rehearse before the day',
+            'body' => 'The rehearsal never touches the real game: demonstration questions or a few of yours, fictitious cards to scan or send by WhatsApp.',
+        ],
+        'host' => [
+            'title' => 'Host the game',
+            'body' => 'Opens the screen to project. Nothing starts before the first question, which is confirmed: there is no going back.',
+        ],
+        'winners' => [
+            'title' => 'Winners',
+            'body' => 'Who won each question, handing out prizes, and releasing a ticket when a phone fails.',
+        ],
+        'after' => [
+            'title' => 'After the event',
+            'body' => 'End the game: guests see their wins and answers for 3 hours. The "How it works" guide on this page details everything.',
+        ],
+    ],
+
     'welcome' => [
         'intro' => [
             'title' => 'Welcome to Convive',
@@ -32,6 +67,10 @@ return [
         'entry_control' => [
             'title' => 'Entry control',
             'body' => 'On the night, the host opens this shortcut on their phone and scans tickets. If a QR code cannot be read, they can find the guest by name, depending on their profile.',
+        ],
+        'game_mode' => [
+            'title' => 'Game mode',
+            'body' => 'The games ready to host, on a page without a menu: open it before projecting, so nothing else of your space is shown.',
         ],
         'organisation' => [
             'title' => 'Organisation',

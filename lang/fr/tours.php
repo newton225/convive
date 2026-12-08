@@ -8,6 +8,41 @@ return [
     // Les accolades sont remplacées par driver.js, pas par la traduction.
     'progress' => 'Étape {{current}} sur {{total}}',
 
+    'quiz' => [
+        'intro' => [
+            'title' => 'Le jeu de questions',
+            'body' => 'Un QCM projeté pendant l’événement, joué sur les téléphones des invités, avec un gagnant par question. Voici comment le préparer.',
+        ],
+        'import' => [
+            'title' => 'Ajouter les questions',
+            'body' => 'Collez un texte ou déposez un fichier Excel ou CSV : un aperçu s’affiche avant tout enregistrement. Vous pouvez aussi les saisir une à une.',
+        ],
+        'settings' => [
+            'title' => 'Les réglages',
+            'body' => 'Exiger ou non le passage à l’entrée avant de jouer, et poser les questions de chaque manche dans l’ordre saisi ou au hasard.',
+        ],
+        'rounds' => [
+            'title' => 'Les manches',
+            'body' => 'Déployez ou réduisez les manches. Les flèches changent leur ordre, et les cases permettent de donner une durée à plusieurs questions.',
+        ],
+        'rehearsal' => [
+            'title' => 'Répéter avant le jour J',
+            'body' => 'La partie d’essai ne touche pas au vrai jeu : questions de démonstration ou quelques-unes des vôtres, cartes fictives à scanner ou à envoyer par WhatsApp.',
+        ],
+        'host' => [
+            'title' => 'Animer le jeu',
+            'body' => 'Ouvre l’écran à projeter. Rien ne démarre avant la première question, qui se confirme : on ne revient pas en arrière.',
+        ],
+        'winners' => [
+            'title' => 'Les gagnants',
+            'body' => 'Qui a gagné chaque question, la remise des lots, et la libération d’un billet quand un téléphone tombe en panne.',
+        ],
+        'after' => [
+            'title' => 'Après la soirée',
+            'body' => 'Terminez le jeu : les invités revoient leurs gains et leurs réponses pendant 3 heures. Le « Mode d’emploi » de cette page détaille tout le déroulement.',
+        ],
+    ],
+
     'welcome' => [
         'intro' => [
             'title' => 'Bienvenue dans Convive',
@@ -32,6 +67,10 @@ return [
         'entry_control' => [
             'title' => "Contrôle à l'entrée",
             'body' => "Le soir venu, l'hôtesse ouvre ce raccourci sur son téléphone et scanne les billets. Si le QR est illisible, elle retrouve l'invité par son nom, selon son profil.",
+        ],
+        'game_mode' => [
+            'title' => 'Mode jeu',
+            'body' => 'Les jeux prêts à animer, sur une page sans menu : à ouvrir avant de projeter, pour ne rien montrer du reste de votre espace.',
         ],
         'organisation' => [
             'title' => 'Organisation',
@@ -171,7 +210,7 @@ return [
         ],
         'notice' => [
             'title' => "L'invité est prévenu",
-            'body' => "Quand vous placez ou déplacez un invité dont la carte est déjà partie, il reçoit un message avec sa nouvelle table, dix minutes après votre dernier geste, une seule fois même si vous le déplacez plusieurs fois. Son billet affiche toujours la table à jour.",
+            'body' => 'Quand vous placez ou déplacez un invité dont la carte est déjà partie, il reçoit un message avec sa nouvelle table, dix minutes après votre dernier geste, une seule fois même si vous le déplacez plusieurs fois. Son billet affiche toujours la table à jour.',
         ],
         'after' => [
             'title' => 'Tout est conservé',
