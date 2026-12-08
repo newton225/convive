@@ -115,6 +115,15 @@ class QuizRehearsalCardsTest extends TestCase
         $this->actingAs($editor)->post($openNext)->assertSessionHasNoErrors();
     }
 
+    public function test_l_ecran_d_essai_dit_quelles_questions_il_joue(): void
+    {
+        $this->prepare(['source' => 'real']);
+
+        $this->actingAs($this->owner)
+            ->get(route('tenants.events.quiz.rehearsal.host', [$this->tenant, $this->event]))
+            ->assertInertia(fn ($page) => $page->where('rehearsalSource', 'real'));
+    }
+
     public function test_les_cartes_fictives_ont_un_nom_et_un_code_uniques(): void
     {
         $this->prepare(['cards' => 3])->assertSessionHasNoErrors();

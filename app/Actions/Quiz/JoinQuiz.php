@@ -4,6 +4,7 @@ namespace App\Actions\Quiz;
 
 use App\Enums\QuizPhase;
 use App\Enums\RegistrationStatus;
+use App\Events\Quiz\QuizPlayerCountChanged;
 use App\Exceptions\QuizJoinRefused;
 use App\Models\Quiz;
 use App\Models\QuizPlayer;
@@ -66,6 +67,8 @@ class JoinQuiz
             // Deux telephones sur le meme billet au meme instant : la contrainte unique tranche.
             throw new QuizJoinRefused(QuizJoinRefused::AlreadyBound);
         }
+
+        QuizPlayerCountChanged::announce($quiz);
 
         return $token;
     }

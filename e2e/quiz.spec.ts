@@ -128,6 +128,7 @@ test("la partie d'essai se joue avec les questions importees, sans toucher au vr
     const screen = await ownerContext.newPage();
     await screen.goto(quizPath('/rehearsal/host'));
     await expect(screen.getByTestId('quiz-host-rehearsal')).toBeVisible();
+    await expect(screen.getByTestId('quiz-rehearsal-ribbon')).toBeVisible();
     const joinUrl = await screen.getByText(/\/quiz\/trial\//).innerText();
 
     const tester = await phone(browser, 'Testeur', '10.88.1.10');
@@ -225,6 +226,9 @@ test("l'ecran d'animation : mode jeu, QR agrandi, raccourcis et garde-fous", asy
     host = await ownerContext.newPage();
     await host.goto(quizPath('/host'));
     await expect(host.getByTestId('quiz-host-waiting')).toBeVisible();
+    await expect(host.getByTestId('quiz-host-joined')).toContainText(
+        '2 joueurs ont rejoint',
+    );
 
     // Q ouvre et referme le QR en grand.
     await host.keyboard.press('q');

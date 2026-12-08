@@ -3,6 +3,7 @@
 namespace Tests\Feature\Quiz;
 
 use App\Actions\Quiz\HostQuiz;
+use App\Events\Quiz\QuizPlayerCountChanged;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Event;
 use App\Models\Quiz;
@@ -13,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Support\Quiz\QuizDeviceCookie;
+use App\Support\Quiz\QuizStatePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event as EventBus;
 use Illuminate\Testing\TestResponse;
@@ -201,6 +203,24 @@ class JoinQuizTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('quizUrl', QuizDeviceCookie::path($this->event).'?ticket='.$ticket->id.'&signature='.$ticket->shareSignature()));
+    }
+
+    public function test_le_nombre_de_joueurs_est_diffuse_a_chaque_arrivee_et_a_chaque_liberation(): void
+    {
+        EventBus::fake([QuizStateChanged::class, QuizPlayerCountChanged::class]);
+        $ticket = $this->quizTicket($this->tenant, $this->event);
+
+        $this->joinByLink($ticket)->assertRedirect();
+
+        EventBus::assertDispatched(QuizPlayerCountChanged::class, fn (QuizPlayerCountChanged $sent) => $sent->count === 1);
+        $this->tenant->asCurrent(function () {
+            $this->assertSame(1, QuizStatePresenter::forScreen($this->quiz)['playerCount']);
+
+            app(HostQuiz::class)->releasePlayer(QuizPlayer::sole(), User::factory()->create());
+
+            $this->assertSame(0, QuizStatePresenter::forScreen($this->quiz)['playerCount']);
+        });
+        EventBus::assertDispatched(QuizPlayerCountChanged::class, fn (QuizPlayerCountChanged $sent) => $sent->count === 0);
     }
 
     public function test_la_page_du_dossier_propose_de_jouer_avec_le_billet_de_l_invite(): void

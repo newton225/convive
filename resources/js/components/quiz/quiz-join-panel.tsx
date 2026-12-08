@@ -25,6 +25,7 @@ export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
     const [cameraError, setCameraError] = useState(false);
     const [processing, setProcessing] = useState(false);
     const videoRef = useRef<HTMLVideoElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
 
     const submit = (data: Record<string, string | number>) =>
         router.post(joinUrl, data, {
@@ -43,6 +44,9 @@ export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
         let cancelled = false;
         let controls: IScannerControls | null = null;
         const video = videoRef.current;
+
+        // La camera en haut de l'ecran : le billet se vise sans faire defiler.
+        cardRef.current?.scrollIntoView?.({ block: 'start' });
 
         new BrowserQRCodeReader()
             .decodeFromVideoDevice(undefined, video ?? undefined, (decoded) => {
@@ -81,58 +85,68 @@ export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
     }, [scanning]);
 
     return (
-        <Card data-test="quiz-join">
+        <Card ref={cardRef} data-test="quiz-join">
             <CardHeader>
                 <CardTitle>{t('quiz.guest.join_title')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                {refusal ? (
-                    <Alert variant="destructive" data-test="quiz-refusal">
-                        <AlertDescription>
-                            {t(`quiz.guest.refused.${refusal}`)}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-
-                {linkedTicket ? (
-                    <Button
-                        type="button"
-                        size="lg"
-                        className="h-12 w-full"
-                        disabled={processing}
-                        onClick={() =>
-                            submit({
-                                ticket: linkedTicket.id,
-                                signature: linkedTicket.signature,
-                            })
-                        }
-                        data-test="quiz-join-linked"
-                    >
-                        <Gamepad2 aria-hidden="true" />
-                        {t('quiz.guest.join_as', { name: linkedTicket.name })}
-                    </Button>
+                {/* Pendant le scan, l'image passe tout en haut et les explications s'effacent. */}
+                {scanning ? (
+                    <div className="bg-muted mx-auto aspect-square max-h-[55vh] w-full overflow-hidden rounded-lg">
+                        <video
+                            ref={videoRef}
+                            className="h-full w-full object-cover"
+                            data-test="quiz-scan-video"
+                            muted
+                            playsInline
+                        />
+                    </div>
                 ) : (
-                    <p className="text-muted-foreground text-sm">
-                        {t('quiz.guest.join_help')}
-                    </p>
+                    <>
+                        {refusal ? (
+                            <Alert
+                                variant="destructive"
+                                data-test="quiz-refusal"
+                            >
+                                <AlertDescription>
+                                    {t(`quiz.guest.refused.${refusal}`)}
+                                </AlertDescription>
+                            </Alert>
+                        ) : null}
+
+                        {linkedTicket ? (
+                            <Button
+                                type="button"
+                                size="lg"
+                                className="h-12 w-full"
+                                disabled={processing}
+                                onClick={() =>
+                                    submit({
+                                        ticket: linkedTicket.id,
+                                        signature: linkedTicket.signature,
+                                    })
+                                }
+                                data-test="quiz-join-linked"
+                            >
+                                <Gamepad2 aria-hidden="true" />
+                                {t('quiz.guest.join_as', {
+                                    name: linkedTicket.name,
+                                })}
+                            </Button>
+                        ) : (
+                            <p className="text-muted-foreground text-sm">
+                                {t('quiz.guest.join_help')}
+                            </p>
+                        )}
+                    </>
                 )}
 
                 <div className="space-y-3">
-                    <p className="text-muted-foreground text-sm">
-                        {t('quiz.guest.printed_help')}
-                    </p>
-
-                    {scanning ? (
-                        <div className="bg-muted aspect-square overflow-hidden rounded-lg">
-                            <video
-                                ref={videoRef}
-                                className="h-full w-full object-cover"
-                                data-test="quiz-scan-video"
-                                muted
-                                playsInline
-                            />
-                        </div>
-                    ) : null}
+                    {scanning ? null : (
+                        <p className="text-muted-foreground text-sm">
+                            {t('quiz.guest.printed_help')}
+                        </p>
+                    )}
 
                     {cameraError ? (
                         <p

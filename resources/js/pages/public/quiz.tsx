@@ -11,6 +11,7 @@ import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
 import { QuizOptionPicker } from '@/components/quiz/quiz-option-picker';
 import { QuizQuestionHeader } from '@/components/quiz/quiz-question-header';
 import { QuizRehearsalJoinPanel } from '@/components/quiz/quiz-rehearsal-join-panel';
+import { QuizRehearsalRibbon } from '@/components/quiz/quiz-rehearsal-ribbon';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
@@ -345,8 +346,9 @@ export default function PublicQuiz({
             <div className="bg-background flex min-h-screen flex-col items-center p-4">
                 <BrandColorStyle colors={event.colors} />
                 <Head title={t('quiz.guest.title')} />
+                {rehearsal ? <QuizRehearsalRibbon /> : null}
 
-                <main className="w-full max-w-md space-y-6 pt-8">
+                <main className="w-full max-w-md space-y-4 pt-2">
                     <header className="space-y-1 text-center">
                         {tenant.logoUrl ? (
                             <img

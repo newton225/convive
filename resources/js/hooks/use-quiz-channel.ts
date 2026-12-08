@@ -7,6 +7,8 @@ type Handlers = {
     onState: (state: QuizState) => void;
     // Nombre de reponses a la question ouverte, regroupe au plus une fois par seconde.
     onAnswers?: (questionId: number, count: number) => void;
+    // Nombre de telephones qui jouent, a chaque arrivee ou liberation.
+    onPlayers?: (count: number) => void;
     // A chaque (re)connexion : relire l'etat au serveur, un evenement a pu etre manque.
     onConnected?: () => void;
 };
@@ -42,6 +44,10 @@ export function useQuizChannel(
                     payload.questionId,
                     payload.count,
                 ),
+        );
+
+        channel.listen('.quiz.players', (payload: { count: number }) =>
+            handlersRef.current.onPlayers?.(payload.count),
         );
 
         const onChange = ({ current }: { current: string }) => {

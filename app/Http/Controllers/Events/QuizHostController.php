@@ -49,6 +49,8 @@ class QuizHostController extends Controller
             'joinUrl' => $joinUrl,
             'joinQr' => $joinUrl === null ? null : TicketQrCode::dataUri($joinUrl),
             'rehearsal' => $quiz->is_rehearsal,
+            // Le bandeau dit si l'essai joue les vraies questions ou la demonstration.
+            'rehearsalSource' => $quiz->rehearsal_source,
             'canOpenGameMode' => Gate::allows('host', [Quiz::class, $tenant]),
         ]);
     }

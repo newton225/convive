@@ -5,6 +5,7 @@ namespace App\Actions\Quiz;
 use App\Enums\AuditLogType;
 use App\Enums\EventStatus;
 use App\Enums\QuizPhase;
+use App\Events\Quiz\QuizPlayerCountChanged;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Quiz;
 use App\Models\QuizDraw;
@@ -120,6 +121,8 @@ class HostQuiz
             ->causedBy($actor)
             ->withProperties(['attributes' => ['ticket_id' => $player->ticket_id]])
             ->log(AuditLogType::QuizPlayerReleased->value);
+
+        QuizPlayerCountChanged::announce($player->quiz);
     }
 
     /**

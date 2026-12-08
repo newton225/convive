@@ -3,6 +3,7 @@
 namespace App\Actions\Quiz;
 
 use App\Enums\QuizPhase;
+use App\Events\Quiz\QuizPlayerCountChanged;
 use App\Exceptions\QuizJoinRefused;
 use App\Models\Quiz;
 use App\Models\QuizPlayer;
@@ -69,6 +70,8 @@ class JoinQuizRehearsal
             // Deux telephones sur la meme carte au meme instant : la contrainte unique tranche.
             throw new QuizJoinRefused(QuizJoinRefused::AlreadyBound);
         }
+
+        QuizPlayerCountChanged::announce($rehearsal);
 
         return $token;
     }

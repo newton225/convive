@@ -58,7 +58,7 @@ export default function QuizRehearsalCards({
                 </p>
             </header>
 
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
                 {cards.map((card) => (
                     <li
                         key={card.id}
@@ -71,7 +71,7 @@ export default function QuizRehearsalCards({
                         <img
                             src={card.qr}
                             alt={card.name}
-                            className="size-44"
+                            className="size-80 max-w-full print:size-60"
                         />
                         <p className="font-semibold">{card.name}</p>
                         {card.entered ? (

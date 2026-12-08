@@ -160,6 +160,14 @@ class Quiz extends Model
     }
 
     /**
+     * Get how many phones are playing now : les billets liberes ne comptent plus.
+     */
+    public function joinedPlayerCount(): int
+    {
+        return $this->players()->whereNotNull('device_token_hash')->count();
+    }
+
+    /**
      * @return BelongsTo<QuizQuestion, $this>
      */
     public function currentQuestion(): BelongsTo

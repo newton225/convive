@@ -88,6 +88,8 @@ export type QuizState = {
     drawn: boolean;
     // Bonnes reponses retenues a la designation : 1, le gagnant l'est sans tirage.
     eligibleCount: number | null;
+    // Telephones qui jouent en ce moment.
+    playerCount: number;
     remaining: number;
 };
 

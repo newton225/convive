@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { MotionConfig, motion } from 'framer-motion';
-import { Eye, FlaskConical, WifiOff } from 'lucide-react';
+import { Eye, FlaskConical, Users, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
@@ -13,6 +13,7 @@ import {
 } from '@/components/quiz/quiz-host-controls';
 import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
 import { QuizQuestionIntro } from '@/components/quiz/quiz-question-intro';
+import { QuizRehearsalRibbon } from '@/components/quiz/quiz-rehearsal-ribbon';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
@@ -46,6 +47,7 @@ type Props = {
     joinQr: string | null;
     // La partie d'essai : memes ecran et gestes, sur ses propres routes.
     rehearsal: boolean;
+    rehearsalSource: 'real' | 'demo' | null;
     canOpenGameMode: boolean;
 };
 
@@ -75,6 +77,7 @@ export default function QuizHost({
     joinUrl,
     joinQr,
     rehearsal,
+    rehearsalSource,
     canOpenGameMode,
 }: Props) {
     const { t } = useTranslation();
@@ -84,6 +87,7 @@ export default function QuizHost({
         receivedAt: Date.now(),
     }));
     const [answerCount, setAnswerCount] = useState(state.answerCount);
+    const [playerCount, setPlayerCount] = useState(state.playerCount);
     const [controlsVisible, setControlsVisible] = useState(true);
     const [qrOpen, setQrOpen] = useState(false);
     const [confirmStart, setConfirmStart] = useState(false);
@@ -92,13 +96,16 @@ export default function QuizHost({
     useEffect(() => {
         setLive({ state, receivedAt: Date.now() });
         setAnswerCount(state.answerCount);
+        setPlayerCount(state.playerCount);
     }, [state]);
 
     const { connected } = useQuizChannel(channel.name, {
         onState: (next) => {
             setLive({ state: next, receivedAt: Date.now() });
             setAnswerCount(next.answerCount);
+            setPlayerCount(next.playerCount);
         },
+        onPlayers: setPlayerCount,
         onAnswers: (questionId, count) => {
             if (questionId === live.state.question?.id) {
                 setAnswerCount(count);
@@ -260,7 +267,15 @@ export default function QuizHost({
                 <BrandColorStyle colors={event.colors} />
                 <Head title={t('quiz.host.title')} />
 
-                <header className="flex items-center gap-4">
+                {rehearsal ? <QuizRehearsalRibbon size="screen" /> : null}
+
+                <header
+                    // Le ruban occupe le coin : l'en-tete s'en ecarte.
+                    className={cn(
+                        'flex items-center gap-4',
+                        rehearsal && 'pl-32',
+                    )}
+                >
                     {logoUrl ? (
                         <img
                             src={logoUrl}
@@ -281,7 +296,11 @@ export default function QuizHost({
                                     className="size-5"
                                     aria-hidden="true"
                                 />
-                                {t('quiz.rehearsal.banner')}
+                                {t(
+                                    rehearsalSource === 'real'
+                                        ? 'quiz.rehearsal.banner_real'
+                                        : 'quiz.rehearsal.banner',
+                                )}
                             </p>
                         ) : null}
                         {question ? (
@@ -298,6 +317,18 @@ export default function QuizHost({
                             </p>
                         ) : null}
                     </div>
+                    {current.phase !== 'idle' && current.phase !== 'ended' ? (
+                        <p
+                            className="flex items-center gap-2 rounded bg-black/30 px-3 py-2 text-2xl tabular-nums"
+                            data-test="quiz-host-players"
+                        >
+                            <Users className="size-6" aria-hidden="true" />
+                            <span className="sr-only">
+                                {t('quiz.host.players_label')}
+                            </span>
+                            {playerCount}
+                        </p>
+                    ) : null}
                     {!connected ? (
                         <p
                             className="flex items-center gap-2 rounded bg-black/40 px-3 py-2"
@@ -333,6 +364,15 @@ export default function QuizHost({
                         >
                             <p className="text-5xl font-semibold">
                                 {t('quiz.host.waiting')}
+                            </p>
+                            <p
+                                className="flex items-center gap-3 text-4xl font-semibold"
+                                data-test="quiz-host-joined"
+                            >
+                                <Users className="size-9" aria-hidden="true" />
+                                {t('quiz.host.players_joined', {
+                                    count: playerCount,
+                                })}
                             </p>
                             {joinQr ? (
                                 <>
@@ -460,8 +500,9 @@ export default function QuizHost({
                                                           current.correctCount ??
                                                           0,
                                                   })
-                                                : t('quiz.host.answers_count', {
+                                                : t('quiz.host.answers_of', {
                                                       count: answerCount,
+                                                      players: playerCount,
                                                   })}
                                         </p>
                                     </div>
