@@ -20,7 +20,7 @@ final class QuizStatePresenter
     private const RevealedPhases = [QuizPhase::Revealed, QuizPhase::Drawn];
 
     /**
-     * @return array{phase: string, serverNow: string, question: array<string, mixed>|null, correctOptionIds: array<int, int>|null, correctCount: int|null, answerCount: int, winner: array{name: string, tableNumber: int|null}|null, drawn: bool, remaining: int}
+     * @return array{phase: string, serverNow: string, question: array<string, mixed>|null, correctOptionIds: array<int, int>|null, correctCount: int|null, answerCount: int, winner: array{name: string, tableNumber: int|null}|null, drawn: bool, eligibleCount: int|null, remaining: int}
      */
     public static function forScreen(Quiz $quiz): array
     {
@@ -56,6 +56,8 @@ final class QuizStatePresenter
             'answerCount' => $question === null ? 0 : QuizAnswer::where('quiz_question_id', $question->id)->count(),
             'winner' => $draw?->winner === null ? null : self::winner($draw->winner),
             'drawn' => $draw !== null,
+            // Une seule bonne reponse retenue : elle gagne, l'ecran et les telephones ne parlent pas de tirage.
+            'eligibleCount' => $draw?->eligible_count,
             'remaining' => $ordered->whereNull('played_at')->count(),
         ];
     }

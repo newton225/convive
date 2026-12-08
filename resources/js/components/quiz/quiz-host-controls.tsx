@@ -21,6 +21,8 @@ export type QuizHostGesture = 'openNext' | 'close' | 'reveal' | 'draw' | 'end';
 type Props = {
     phase: QuizPhaseValue;
     remaining: number;
+    // Bonnes reponses affichees : une seule, le bouton designe le gagnant au lieu de tirer au sort.
+    correctCount: number | null;
     processing: boolean;
     // Absent dans une partie d'essai : ses tirages ne remettent aucun lot.
     winnersUrl: string | null;
@@ -37,6 +39,7 @@ type Props = {
 export function QuizHostControls({
     phase,
     remaining,
+    correctCount,
     processing,
     winnersUrl,
     gameModeUrl,
@@ -95,7 +98,9 @@ export function QuizHostControls({
                     data-test="quiz-draw"
                 >
                     <Shuffle aria-hidden="true" />
-                    {t('quiz.host.draw')}
+                    {correctCount === 1
+                        ? t('quiz.host.designate')
+                        : t('quiz.host.draw')}
                 </Button>
             ) : null}
 

@@ -124,8 +124,10 @@ test('la reponse puis le tirage designent celui qui a trouve', async () => {
     const [right, wrong] = guests;
 
     await host.getByTestId('quiz-close').click();
-    // Les deux secondes de tolerance doivent passer avant que la reponse ne devienne lisible.
-    await host.waitForTimeout(3_000);
+    // La cloture est arrondie a la seconde superieure, puis viennent les deux secondes de tolerance : on
+    // compte a partir de la cloture enregistree, pas du clic.
+    await expect(host.getByTestId('quiz-close')).toHaveCount(0);
+    await host.waitForTimeout(3_500);
     await host.getByTestId('quiz-reveal').click();
 
     await expect(host.getByTestId('quiz-host-option-C')).toHaveAttribute(

@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { PartyPopper, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandColorStyle } from '@/components/brand-color-style';
+import { QuizAnswerRecap } from '@/components/quiz/quiz-answer-recap';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
 import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
@@ -68,7 +69,8 @@ export default function PublicQuiz({
         state,
         receivedAt: Date.now(),
     }));
-    const [answered, setAnswered] = useState<Record<number, boolean>>({});
+    // Les choix envoyes depuis ce telephone, par question : le rappel les coche sans attendre le serveur.
+    const [answered, setAnswered] = useState<Record<number, number[]>>({});
     const [processing, setProcessing] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -106,12 +108,14 @@ export default function PublicQuiz({
 
     const current = live.state;
     const question = current.question;
-    const hasAnswered =
-        question !== null &&
-        (answered[question.id] === true ||
-            (player?.answeredOptionIds !== null &&
-                player?.answeredOptionIds !== undefined &&
-                state.question?.id === question.id));
+    const chosenOptionIds =
+        question === null
+            ? null
+            : (answered[question.id] ??
+              (state.question?.id === question.id
+                  ? (player?.answeredOptionIds ?? null)
+                  : null));
+    const hasAnswered = chosenOptionIds !== null;
     const timeLeft =
         question?.closesAt && current.phase === 'open'
             ? remainingMs(
@@ -146,7 +150,7 @@ export default function PublicQuiz({
                 onSuccess: () =>
                     setAnswered((previous) => ({
                         ...previous,
-                        [question.id]: true,
+                        [question.id]: optionIds,
                     })),
             },
         );
@@ -191,10 +195,25 @@ export default function PublicQuiz({
             );
         }
 
+        // Apres la reponse, a la fin du temps et au resultat : la question reste lisible sous le
+        // message, les choix de l'invite coches, la bonne reponse marquee une fois affichee a l'ecran.
+        const recap = (
+            <QuizAnswerRecap
+                question={question}
+                chosenOptionIds={chosenOptionIds}
+                correctOptionIds={current.correctOptionIds}
+            />
+        );
+
         if (current.phase === 'open' || current.phase === 'closed') {
+            const picking =
+                !hasAnswered && current.phase === 'open' && timeLeft > 0;
+
             return (
                 <div className="space-y-6">
-                    <QuizQuestionHeader question={question} />
+                    {picking ? (
+                        <QuizQuestionHeader question={question} />
+                    ) : null}
                     {current.phase === 'open' && question.closesAt ? (
                         <QuizCountdown
                             closesAt={question.closesAt}
@@ -203,24 +222,29 @@ export default function PublicQuiz({
                             receivedAt={live.receivedAt}
                         />
                     ) : null}
-                    {hasAnswered ? (
-                        <QuizGuestMessage
-                            test="quiz-answered"
-                            text={t('quiz.guest.answered')}
-                            help={t('quiz.guest.answered_help')}
-                        />
-                    ) : current.phase === 'closed' || timeLeft <= 0 ? (
-                        <QuizGuestMessage
-                            test="quiz-closed"
-                            text={t('quiz.guest.closed')}
-                        />
-                    ) : (
+                    {picking ? (
                         <QuizOptionPicker
                             key={question.id}
                             question={question}
                             processing={processing}
                             onSubmit={submit}
                         />
+                    ) : (
+                        <>
+                            {hasAnswered ? (
+                                <QuizGuestMessage
+                                    test="quiz-answered"
+                                    text={t('quiz.guest.answered')}
+                                    help={t('quiz.guest.answered_help')}
+                                />
+                            ) : (
+                                <QuizGuestMessage
+                                    test="quiz-closed"
+                                    text={t('quiz.guest.closed')}
+                                />
+                            )}
+                            {recap}
+                        </>
                     )}
                     {errors.answer ? (
                         <Alert
@@ -234,6 +258,15 @@ export default function PublicQuiz({
             );
         }
 
+        return (
+            <div className="space-y-6">
+                {outcome()}
+                {recap}
+            </div>
+        );
+    };
+
+    const outcome = () => {
         if (questionResult?.won) {
             return (
                 <Card
@@ -284,7 +317,9 @@ export default function PublicQuiz({
                     help={
                         current.phase === 'drawn'
                             ? t('quiz.guest.lost_draw')
-                            : t('quiz.guest.correct_help')
+                            : current.correctCount === 1
+                              ? t('quiz.guest.correct_alone')
+                              : t('quiz.guest.correct_help')
                     }
                 />
             );

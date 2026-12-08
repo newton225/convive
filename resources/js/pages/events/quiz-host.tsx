@@ -283,6 +283,7 @@ export default function QuizHost({
                         {current.phase === 'drawn' ? (
                             <QuizDrawReel
                                 winner={current.winner}
+                                eligibleCount={current.eligibleCount}
                                 drawKey={question.id}
                             />
                         ) : (
@@ -361,6 +362,7 @@ export default function QuizHost({
                     <QuizHostControls
                         phase={current.phase}
                         remaining={current.remaining}
+                        correctCount={current.correctCount}
                         processing={processing}
                         winnersUrl={rehearsal ? null : winners(target).url}
                         gameModeUrl={quizMode(tenant.slug).url}

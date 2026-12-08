@@ -16,6 +16,7 @@ use App\Models\QuizRound;
 use App\Models\Registration;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Quiz\QuizStatePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as EventBus;
@@ -93,6 +94,33 @@ class DrawQuizWinnerTest extends TestCase
                 DB::rollBack();
                 $quiz->refresh();
             }
+        });
+    }
+
+    public function test_une_seule_bonne_reponse_gagne_et_l_etat_le_dit_pour_ne_pas_parler_de_tirage(): void
+    {
+        ['tenant' => $tenant, 'owner' => $owner, 'quiz' => $quiz, 'right' => $right] = $this->revealedGame(rightCount: 1);
+
+        $tenant->asCurrent(function () use ($quiz, $owner, $right) {
+            $this->assertNull(QuizStatePresenter::forScreen($quiz)['eligibleCount'], 'Avant la designation, rien a dire.');
+
+            $draw = app(DrawQuizWinner::class)->handle($quiz, $owner);
+            $state = QuizStatePresenter::forScreen($quiz);
+
+            $this->assertSame($right[0]->id, $draw->winner_player_id);
+            $this->assertSame(1, $state['eligibleCount']);
+            $this->assertSame('Invite 1', $state['winner']['name']);
+        });
+    }
+
+    public function test_plusieurs_bonnes_reponses_sont_annoncees_comme_un_tirage(): void
+    {
+        ['tenant' => $tenant, 'owner' => $owner, 'quiz' => $quiz] = $this->revealedGame();
+
+        $tenant->asCurrent(function () use ($quiz, $owner) {
+            app(DrawQuizWinner::class)->handle($quiz, $owner);
+
+            $this->assertSame(3, QuizStatePresenter::forScreen($quiz)['eligibleCount']);
         });
     }
 

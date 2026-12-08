@@ -9,6 +9,8 @@ type Props = {
     winner: QuizWinner;
     // Cle de l'animation : une nouvelle question rejoue le defilement.
     drawKey: number;
+    // Une seule bonne reponse : pas de suspense ni de mot « tirage », elle gagne.
+    eligibleCount: number | null;
 };
 
 const SuspenseMs = 2400;
@@ -16,16 +18,18 @@ const SuspenseMs = 2400;
 /**
  * Le tirage au sort sur l'ecran projete. Le resultat est connu avant que l'animation ne commence ;
  * elle fait patienter la salle deux secondes puis devoile le gagnant, ou dit que personne n'a
- * trouve. Sans animation sous `prefers-reduced-motion`.
+ * trouve. Sans animation sous `prefers-reduced-motion`. Une seule bonne reponse : rien n'est tire,
+ * le gagnant s'affiche aussitot comme la seule personne a avoir trouve.
  */
-export function QuizDrawReel({ winner, drawKey }: Props) {
+export function QuizDrawReel({ winner, drawKey, eligibleCount }: Props) {
     const { t } = useTranslation();
     const reduceMotion = useReducedMotion();
     const [revealedKey, setRevealedKey] = useState<number | null>(null);
-    const revealed = reduceMotion || revealedKey === drawKey;
+    const alone = eligibleCount === 1;
+    const revealed = reduceMotion || alone || revealedKey === drawKey;
 
     useEffect(() => {
-        if (reduceMotion) {
+        if (reduceMotion || alone) {
             return;
         }
 
@@ -35,7 +39,7 @@ export function QuizDrawReel({ winner, drawKey }: Props) {
         );
 
         return () => window.clearTimeout(timeout);
-    }, [drawKey, reduceMotion]);
+    }, [drawKey, reduceMotion, alone]);
 
     if (!revealed) {
         return (
@@ -74,7 +78,7 @@ export function QuizDrawReel({ winner, drawKey }: Props) {
                 aria-hidden="true"
             />
             <p className="text-2xl tracking-widest uppercase opacity-80">
-                {t('quiz.host.winner')}
+                {alone ? t('quiz.host.winner_alone') : t('quiz.host.winner')}
             </p>
             <p className="text-6xl font-semibold">{winner.name}</p>
             {winner.tableNumber !== null ? (

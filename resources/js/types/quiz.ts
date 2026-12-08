@@ -86,6 +86,8 @@ export type QuizState = {
     answerCount: number;
     winner: QuizWinner;
     drawn: boolean;
+    // Bonnes reponses retenues a la designation : 1, le gagnant l'est sans tirage.
+    eligibleCount: number | null;
     remaining: number;
 };
 
