@@ -1,5 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { LogOut, Play, Presentation } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
@@ -20,6 +22,7 @@ type Props = {
  */
 export default function QuizMode({ tenant, games }: Props) {
     const { t, locale } = useTranslation();
+    const [opening, setOpening] = useState<QuizModeGame | null>(null);
 
     return (
         <>
@@ -101,21 +104,14 @@ export default function QuizMode({ tenant, games }: Props) {
                                                 .join(' · ')}
                                         </p>
                                     </div>
-                                    <Button asChild>
-                                        <a
-                                            href={
-                                                host([
-                                                    tenant.slug,
-                                                    game.eventId,
-                                                ]).url
-                                            }
-                                            data-test="quiz-mode-host"
-                                        >
-                                            <Play />
-                                            {game.started
-                                                ? t('quiz.mode.resume')
-                                                : t('quiz.mode.host')}
-                                        </a>
+                                    <Button
+                                        onClick={() => setOpening(game)}
+                                        data-test="quiz-mode-host"
+                                    >
+                                        <Play />
+                                        {game.started
+                                            ? t('quiz.mode.resume')
+                                            : t('quiz.mode.host')}
                                     </Button>
                                 </li>
                             ))}
@@ -123,6 +119,21 @@ export default function QuizMode({ tenant, games }: Props) {
                     )}
                 </main>
             </div>
+            {/* Le meme garde-fou que sur la page du jeu : on confirme avant d'ouvrir l'ecran du vrai jeu. */}
+            <ConfirmActionDialog
+                open={opening !== null}
+                onOpenChange={(open) => (open ? null : setOpening(null))}
+                title={t('quiz.editor.host_confirm.title')}
+                description={t('quiz.editor.host_confirm.description', {
+                    event: opening?.name ?? '',
+                })}
+                confirmLabel={t('quiz.editor.host_confirm.confirm')}
+                testId="quiz-mode-host-confirm"
+                onConfirm={() =>
+                    opening &&
+                    router.visit(host([tenant.slug, opening.eventId]).url)
+                }
+            />
         </>
     );
 }

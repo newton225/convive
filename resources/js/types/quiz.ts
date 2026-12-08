@@ -194,6 +194,8 @@ export type QuizRehearsalTicket = {
     name: string;
     qr: string;
     entered: boolean;
+    // Le billet fictif en ligne, a envoyer par WhatsApp.
+    ticketUrl: string | null;
 };
 
 // « Mes resultats » d'un joueur, une fois le jeu termine (`QuizPlayerHistory`).

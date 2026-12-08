@@ -44,6 +44,7 @@ type Props = {
     player: QuizPlayerView | null;
     result: QuizResult | null;
     linkedTicket: QuizLinkedTicket | null;
+    linkedCard: { code: string; name: string } | null;
     refusal: QuizRefusalReason | null;
     // Une fois le jeu termine seulement.
     history: QuizHistoryData | null;
@@ -71,6 +72,7 @@ export default function PublicQuiz({
     player,
     result,
     linkedTicket,
+    linkedCard,
     refusal,
     rehearsal,
     history,
@@ -213,6 +215,7 @@ export default function PublicQuiz({
                             : join.url(token)
                     }
                     linkedTicket={linkedTicket}
+                    linkedCard={linkedCard}
                     refusal={refusal}
                 />
             );

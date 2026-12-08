@@ -61,6 +61,8 @@ class QuizRehearsalController extends Controller
         $rehearsal = Quiz::rehearsalOf($event);
         abort_if($rehearsal === null, 404);
 
+        $base = $event->publicUrl() === null ? null : $event->publicUrl().'/quiz/trial/'.$rehearsal->rehearsal_code;
+
         return Inertia::render('events/quiz-rehearsal-cards', [
             'tenant' => ['slug' => $tenant->slug],
             'event' => ['id' => $event->id, 'name' => $event->name],
@@ -70,6 +72,7 @@ class QuizRehearsalController extends Controller
                 'name' => $card->name,
                 'qr' => TicketQrCode::dataUri($card->code),
                 'entered' => $card->entered_at !== null,
+                'ticketUrl' => $base === null ? null : $base.'/ticket/'.$card->code,
             ])->all(),
         ]);
     }

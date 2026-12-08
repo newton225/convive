@@ -1,5 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, CircleCheck, Printer, ScanLine } from 'lucide-react';
+import {
+    ArrowLeft,
+    CircleCheck,
+    MessageCircle,
+    Printer,
+    ScanLine,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import { show } from '@/routes/tenants/events/quiz';
@@ -100,6 +106,31 @@ export default function QuizRehearsalCards({
                                 {t('quiz.rehearsal.enter')}
                             </Button>
                         )}
+                        {/* Ouvre WhatsApp avec le message pret : on choisit le destinataire, sans frais. */}
+                        {card.ticketUrl ? (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="print:hidden"
+                                asChild
+                            >
+                                <a
+                                    href={`https://wa.me/?text=${encodeURIComponent(
+                                        t('quiz.rehearsal.whatsapp_message', {
+                                            event: event.name,
+                                            name: card.name,
+                                            link: card.ticketUrl,
+                                        }),
+                                    )}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    data-test="quiz-rehearsal-whatsapp"
+                                >
+                                    <MessageCircle />
+                                    {t('quiz.rehearsal.whatsapp')}
+                                </a>
+                            </Button>
+                        ) : null}
                     </li>
                 ))}
             </ul>

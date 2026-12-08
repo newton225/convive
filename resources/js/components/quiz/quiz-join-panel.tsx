@@ -13,13 +13,20 @@ type Props = {
     joinUrl: string;
     linkedTicket: QuizLinkedTicket | null;
     refusal: QuizRefusalReason | null;
+    // La carte d'essai venue de son billet en ligne.
+    linkedCard?: { code: string; name: string } | null;
 };
 
 /**
  * Rejoindre le jeu (spec, « S'identifier ») : en un toucher quand l'invite arrive du bouton
  * « Jouer » de son billet, ou en scannant le QR d'un billet imprime avec l'appareil photo.
  */
-export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
+export function QuizJoinPanel({
+    joinUrl,
+    linkedTicket,
+    linkedCard,
+    refusal,
+}: Props) {
     const { t } = useTranslation();
     const [scanning, setScanning] = useState(false);
     const [cameraError, setCameraError] = useState(false);
@@ -114,7 +121,21 @@ export function QuizJoinPanel({ joinUrl, linkedTicket, refusal }: Props) {
                             </Alert>
                         ) : null}
 
-                        {linkedTicket ? (
+                        {linkedCard ? (
+                            <Button
+                                type="button"
+                                size="lg"
+                                className="h-12 w-full"
+                                disabled={processing}
+                                onClick={() => submit({ qr: linkedCard.code })}
+                                data-test="quiz-join-linked"
+                            >
+                                <Gamepad2 aria-hidden="true" />
+                                {t('quiz.guest.join_as', {
+                                    name: linkedCard.name,
+                                })}
+                            </Button>
+                        ) : linkedTicket ? (
                             <Button
                                 type="button"
                                 size="lg"

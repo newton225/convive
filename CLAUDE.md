@@ -994,6 +994,9 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   sortir par « Mode jeu » ou « Gagnants » propose « Terminer et quitter » ou « Rester » (fermer l'onglet n'a que le
   message du navigateur). Oublie, le jeu se termine seul apres 30 minutes (`EndFinishedQuizzes`, tache planifiee).
   Tant qu'il reste des questions, jamais.
+- **Billet d'essai par WhatsApp** (decision du 2026-12-08) : chaque carte a un billet en ligne
+  (`/quiz/trial/{code}/ticket/{carte}`) envoye par un lien `wa.me` depuis la page des cartes, sans appel a l'API ;
+  il montre « Jouer » et la consigne, comme un vrai billet.
 - **Remise a zero apres des essais** (decision du 2026-12-08) : `php artisan convive:quiz-reset {organisation} {evenement}`
   (simulation sans `--force`), sur le serveur seulement, jamais depuis l'interface. Efface joueurs, reponses,
   tirages et lots remis, rend les questions non jouees et le jeu a l'attente ; manches, questions et journal

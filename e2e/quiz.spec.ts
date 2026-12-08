@@ -180,6 +180,21 @@ test("la partie d'essai se joue avec les questions importees, sans toucher au vr
     await owner.getByTestId('quiz-rehearsal-enter').first().click();
     await expect(owner.getByTestId('quiz-rehearsal-enter')).toHaveCount(1);
 
+    // Le billet recu par WhatsApp : le lien est lu dans le message lui-meme, puis « Jouer ».
+    const share = await owner
+        .getByTestId('quiz-rehearsal-whatsapp')
+        .first()
+        .getAttribute('href');
+    const message = new URL(share ?? '').searchParams.get('text') ?? '';
+    const invited = await phone(browser, 'Invite WhatsApp', '10.88.1.20');
+    await invited.page.goto(message.slice(message.indexOf('http')));
+    await expect(invited.page.getByTestId('quiz-trial-ticket')).toBeVisible();
+    await expect(invited.page.getByTestId('ticket-quiz-how')).toBeVisible();
+    await invited.page.getByTestId('ticket-play-quiz').click();
+    await invited.page.getByTestId('quiz-join-linked').click();
+    await expect(invited.page.getByTestId('quiz-waiting')).toBeVisible();
+    await invited.context.close();
+
     await owner.goto(quizPath());
     await owner.getByTestId('quiz-rehearsal-erase').click();
     await owner.getByTestId('quiz-rehearsal-confirm').click();

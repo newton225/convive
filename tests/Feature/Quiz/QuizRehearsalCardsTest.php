@@ -188,6 +188,26 @@ class QuizRehearsalCardsTest extends TestCase
         $this->tenant->asCurrent(fn () => $this->assertSame(1, QuizPlayer::count()));
     }
 
+    public function test_chaque_carte_a_un_billet_en_ligne_a_envoyer_qui_propose_de_jouer(): void
+    {
+        $this->prepare(['cards' => 1]);
+        $card = $this->card();
+        $path = "e/{$this->event->public_token}/quiz/trial/{$this->rehearsal()->rehearsal_code}";
+        $ticketUrl = $this->publicUrl($this->tenant, "{$path}/ticket/{$card->code}");
+
+        $this->actingAs($this->owner)
+            ->get(route('tenants.events.quiz.rehearsal.cards', [$this->tenant, $this->event]))
+            ->assertInertia(fn ($page) => $page->where('cards.0.ticketUrl', $ticketUrl));
+
+        $this->get($ticketUrl)->assertOk()->assertInertia(fn ($page) => $page
+            ->component('public/quiz-trial-ticket')
+            ->where('ticket.name', $card->name)
+            ->where('playUrl', "/{$path}?card={$card->code}"));
+        $this->get($this->publicUrl($this->tenant, "{$path}?card={$card->code}"))
+            ->assertInertia(fn ($page) => $page->where('linkedCard.name', $card->name)->where('linkedCard.code', $card->code));
+        $this->get($this->publicUrl($this->tenant, "{$path}/ticket/".str_repeat('c', 64)))->assertNotFound();
+    }
+
     public function test_la_page_des_cartes_est_reservee_a_qui_prepare_le_jeu(): void
     {
         $this->prepare(['cards' => 2]);

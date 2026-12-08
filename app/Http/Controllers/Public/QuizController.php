@@ -62,6 +62,8 @@ class QuizController extends Controller
                 ? ['code' => (string) $quiz->rehearsal_code, 'usesCards' => $quiz->rehearsalCards()->exists()]
                 : null,
             'refusal' => $request->session()->get('quizRefusal'),
+            // La carte d'essai venue de son billet en ligne, proposee en un toucher comme un vrai billet.
+            'linkedCard' => $player === null && $quiz->is_rehearsal ? $this->linkedCard($request, $quiz) : null,
             // « Mes resultats », seulement une fois le jeu termine.
             'history' => fn () => $this->history($request, $event, $quiz->refresh(), $player),
         ]);
@@ -94,6 +96,40 @@ class QuizController extends Controller
         }
 
         return redirect()->to(QuizDeviceCookie::path($event))->withCookie(QuizDeviceCookie::make($event, $token));
+    }
+
+    /**
+     * The fictitious ticket of a rehearsal card, as received on WhatsApp.
+     */
+    public function trialTicket(Request $request): Response
+    {
+        [$tenant, $event, $quiz] = $this->resolve($request);
+        $card = $quiz->rehearsalCards()->where('code', (string) $request->route('card'))->first();
+        abort_if($card === null, 404);
+
+        $branding = $tenant->brandingOrCreate();
+
+        return Inertia::render('public/quiz-trial-ticket', [
+            'event' => ['name' => $event->name, 'colors' => $event->colors()],
+            'tenant' => ['displayName' => $branding->display_name ?? $tenant->name, 'logoUrl' => $branding->brandFileUrl(BrandFile::Logo)],
+            'ticket' => ['name' => $card->name, 'entered' => $card->entered_at !== null],
+            'playUrl' => QuizDeviceCookie::path($event, $quiz).'?card='.$card->code,
+            'requiresArrival' => $quiz->requires_arrival,
+        ]);
+    }
+
+    /**
+     * @return array{code: string, name: string}|null
+     */
+    private function linkedCard(Request $request, Quiz $quiz): ?array
+    {
+        if (! $request->filled('card')) {
+            return null;
+        }
+
+        $card = $quiz->rehearsalCards()->where('code', (string) $request->query('card'))->first();
+
+        return $card === null ? null : ['code' => $card->code, 'name' => $card->name];
     }
 
     /**

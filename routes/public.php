@@ -146,6 +146,12 @@ Route::middleware([
         ->withoutMiddleware('throttle:public-link')
         ->middleware('throttle:quiz-state')
         ->name('public.quiz.trial.show');
+    // Le billet fictif d'une carte d'essai, envoye par WhatsApp depuis la page des cartes.
+    Route::get('/e/{token}/quiz/trial/{code}/ticket/{card}', [PublicQuizController::class, 'trialTicket'])
+        ->where(['code' => '[0-9a-f]{64}', 'card' => '[0-9a-f]{64}'])
+        ->withoutMiddleware('throttle:public-link')
+        ->middleware('throttle:quiz-state')
+        ->name('public.quiz.trial.ticket');
     Route::post('/e/{token}/quiz/trial/{code}/join', [PublicQuizController::class, 'joinTrial'])
         ->where('code', '[0-9a-f]{64}')
         ->withoutMiddleware('throttle:public-link')
