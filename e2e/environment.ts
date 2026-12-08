@@ -67,6 +67,13 @@ export const account = {
     password: 'password',
 };
 
+export type QuizGuestTicket = {
+    name: string;
+    // Le lien du billet seul, et la page du dossier.
+    url: string;
+    dossierUrl: string;
+};
+
 export type State = {
     tenantSlug: string;
     // Une organisation dont le compte « Lecture » de demonstration n'est pas membre.
@@ -79,7 +86,7 @@ export type State = {
     // Un evenement complet, pour la liste d'attente.
     fullEventUrl: string;
     unit: string;
-    // Le jeu de questions : un evenement a part et deux billets entres, avec le lien de chacun.
+    // Le jeu de questions : un evenement a part, deux billets entres et un pas encore entre.
     quizEventId: number;
-    quizTickets: { name: string; url: string }[];
+    quizTickets: Record<'awa' | 'koffi' | 'mariam', QuizGuestTicket>;
 };

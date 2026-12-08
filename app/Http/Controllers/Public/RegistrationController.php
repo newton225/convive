@@ -28,6 +28,7 @@ use App\Support\LegalDocument;
 use App\Support\OngoingReservation;
 use App\Support\PhoneNumber;
 use App\Support\PlanLimits;
+use App\Support\Quiz\QuizPlayLink;
 use App\Support\TicketCard;
 use App\Support\TicketQrCode;
 use App\Support\VisitorCountry;
@@ -685,6 +686,8 @@ class RegistrationController extends Controller
             // WhatsApp pour retrouver ses billets. Il rouvre tout le groupe, jamais la reprise du
             // dossier (pas de relance ni de preuve depuis ce lien).
             'cardUrl' => $registration->signedResumeUrl(),
+            // Le jeu de questions, avec le billet de l'invite : chaque accompagnateur passe par son propre lien.
+            'quizUrl' => QuizPlayLink::for($event, $ticket),
             'scheduledSendAt' => $event->invitations_send_at?->toISOString(),
             ...$design,
         ];

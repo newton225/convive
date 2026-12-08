@@ -59,12 +59,25 @@ $state = $tenant->run(function () use ($tenant, $foreign, $fail) {
     // comptes des autres parcours, et deux billets confirmes deja passes a l'entree.
     $quizEvent = Event::factory()->published()->create(['name' => 'Soiree du jeu de questions']);
     $quizEvent->paymentAccounts()->sync(PaymentAccount::publiclyVisible()->pluck('id')->all());
-    $quizTickets = collect(['Awa Bonne Reponse', 'Koffi Mauvaise Reponse'])->map(function (string $name) use ($quizEvent) {
-        $registration = Registration::factory()->confirmed()->create(['event_id' => $quizEvent->id, 'party_size' => 1, 'name' => $name]);
+    $quizTickets = collect([
+        'awa' => ['name' => 'Awa Bonne Reponse', 'arrived' => true],
+        'koffi' => ['name' => 'Koffi Mauvaise Reponse', 'arrived' => true],
+        // Confirmee mais pas encore passee a l'entree : le jeu doit la refuser.
+        'mariam' => ['name' => 'Mariam Pas Entree', 'arrived' => false],
+    ])->map(function (array $guest) use ($quizEvent) {
+        $registration = Registration::factory()->confirmed()->create(['event_id' => $quizEvent->id, 'party_size' => 1, 'name' => $guest['name']]);
         $ticket = app(IssueTicket::class)->handle($registration);
-        TicketArrival::create(['ticket_id' => $ticket->id, 'performed_by_user_id' => User::where('email', 'admin@convive.com')->value('id')]);
 
-        return ['name' => $name, 'url' => $ticket->fresh()->shareUrl()];
+        if ($guest['arrived']) {
+            TicketArrival::create(['ticket_id' => $ticket->id, 'performed_by_user_id' => User::where('email', 'admin@convive.com')->value('id')]);
+        }
+
+        return [
+            'name' => $guest['name'],
+            // Le lien d'un billet seul, et la page du dossier de l'invite principal.
+            'url' => $ticket->fresh()->shareUrl(),
+            'dossierUrl' => $registration->fresh()->signedResumeUrl(),
+        ];
     })->all();
 
     return [

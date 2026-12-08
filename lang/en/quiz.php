@@ -222,10 +222,12 @@ Faux',
         'end_confirm' => [
             'title' => 'End the game?',
             'description' => 'Guests will see the end screen. Questions not played can no longer be started.',
+            'description_remaining' => 'Questions not played: :count. They can no longer be started, and guests will see the end screen. The game cannot be started again.',
             'confirm' => 'End',
         ],
         'hide_controls' => 'Hide controls',
         'continue' => 'Continue',
+        'more' => 'More',
         'start_confirm' => [
             'title' => 'Start the real game?',
             'description' => ':event, :count questions to play. From the first question on there is no going back: a played question can no longer change or be replayed. To rehearse, use the rehearsal.',

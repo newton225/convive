@@ -3,6 +3,7 @@ import {
     EyeOff,
     Gamepad2,
     Maximize,
+    MoreHorizontal,
     QrCode,
     SkipForward,
     Trophy,
@@ -14,6 +15,12 @@ import {
 import { useState } from 'react';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/hooks/use-translation';
 import type { QuizPhaseValue } from '@/types';
 
@@ -166,7 +173,7 @@ export function QuizHostControls({
                     <EyeOff aria-hidden="true" />
                     {t('quiz.host.hide_controls')}
                 </Button>
-                {phase !== 'ended' ? (
+                {phase === 'ended' ? null : remaining === 0 ? (
                     <Button
                         variant="destructive"
                         disabled={processing}
@@ -176,14 +183,41 @@ export function QuizHostControls({
                         <Square aria-hidden="true" />
                         {t('quiz.host.end')}
                     </Button>
-                ) : null}
+                ) : (
+                    // Tant qu'il reste des questions, terminer ne se fait pas d'un clic egare.
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="secondary" data-test="quiz-more">
+                                <MoreHorizontal aria-hidden="true" />
+                                {t('quiz.host.more')}
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                variant="destructive"
+                                disabled={processing}
+                                onSelect={() => setConfirmEnd(true)}
+                                data-test="quiz-end"
+                            >
+                                <Square aria-hidden="true" />
+                                {t('quiz.host.end')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
             </div>
 
             <ConfirmActionDialog
                 open={confirmEnd}
                 onOpenChange={setConfirmEnd}
                 title={t('quiz.host.end_confirm.title')}
-                description={t('quiz.host.end_confirm.description')}
+                description={
+                    remaining === 0
+                        ? t('quiz.host.end_confirm.description')
+                        : t('quiz.host.end_confirm.description_remaining', {
+                              count: remaining,
+                          })
+                }
                 confirmLabel={t('quiz.host.end_confirm.confirm')}
                 destructive
                 processing={processing}

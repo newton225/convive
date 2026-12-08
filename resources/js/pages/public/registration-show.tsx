@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { CopyButton } from '@/components/copy-button';
 import { CompanionTicketPassCard } from '@/components/public/companion-ticket-pass-card';
 import { GuestCardShare } from '@/components/public/guest-card-share';
+import { QuizPlayButton } from '@/components/quiz/quiz-play-button';
 import { ShareAllTicketsButton } from '@/components/public/share-all-tickets-button';
 import { BrandedTicket } from '@/components/ticket-template/branded-ticket';
 import { TicketPdfDownload } from '@/components/public/ticket-pdf-download';
@@ -240,6 +241,9 @@ export default function PublicRegistrationShow({
                                 event={ticket.event}
                                 ticket={ticket.card}
                             />
+                            {ticket.quizUrl && !preview ? (
+                                <QuizPlayButton url={ticket.quizUrl} />
+                            ) : null}
                             {ticket.pdfUrl ? (
                                 <TicketPdfDownload
                                     url={ticket.pdfUrl}

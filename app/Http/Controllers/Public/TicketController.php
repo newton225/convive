@@ -3,14 +3,12 @@
 namespace App\Http\Controllers\Public;
 
 use App\Enums\BrandFile;
-use App\Enums\QuizPhase;
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\Quiz;
 use App\Models\Tenant;
 use App\Models\Ticket;
-use App\Support\Quiz\QuizDeviceCookie;
+use App\Support\Quiz\QuizPlayLink;
 use App\Support\TicketCard;
 use App\Support\TicketQrCode;
 use Illuminate\Http\Request;
@@ -82,18 +80,7 @@ class TicketController extends Controller
             'design' => TicketCard::design($tenant, $event),
             // Le jeu de questions de l'evenement, s'il en a un qui n'est pas termine : un toucher depuis
             // le billet, le plus souvent sur le meme telephone (spec du 2026-12-06).
-            'quizUrl' => $this->quizUrl($event, $ticket),
+            'quizUrl' => QuizPlayLink::for($event, $ticket),
         ]);
-    }
-
-    private function quizUrl(Event $event, Ticket $ticket): ?string
-    {
-        $quiz = Quiz::existingFor($event);
-
-        if ($quiz === null || $quiz->phase === QuizPhase::Ended || ! $quiz->questions()->exists()) {
-            return null;
-        }
-
-        return QuizDeviceCookie::path($event).'?'.http_build_query(['ticket' => $ticket->id, 'signature' => $ticket->shareSignature()]);
     }
 }

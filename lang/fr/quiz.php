@@ -222,10 +222,12 @@ Faux',
         'end_confirm' => [
             'title' => 'Terminer le jeu ?',
             'description' => 'Les invités verront l\'écran de fin. Les questions non jouées ne pourront plus être lancées.',
+            'description_remaining' => 'Questions non jouées : :count. Elles ne pourront plus être lancées, et les invités verront l’écran de fin. Le jeu ne se relance pas.',
             'confirm' => 'Terminer',
         ],
         'hide_controls' => 'Masquer les commandes',
         'continue' => 'Continuer',
+        'more' => 'Plus',
         'start_confirm' => [
             'title' => 'Lancer le vrai jeu ?',
             'description' => ':event, :count questions à jouer. Dès la première question, on ne revient plus en arrière : une question jouée ne se modifie plus et ne se relance pas. Pour répéter, utilisez la partie d’essai.',

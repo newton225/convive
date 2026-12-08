@@ -7,11 +7,15 @@ vi.mock('@/hooks/use-translation', () => ({
     useTranslation: () => ({ t: (key: string) => key, locale: 'fr' }),
 }));
 
-const controls = (phase: QuizPhaseValue, correctCount: number | null) =>
+const controls = (
+    phase: QuizPhaseValue,
+    correctCount: number | null,
+    remaining = 2,
+) =>
     render(
         <QuizHostControls
             phase={phase}
-            remaining={2}
+            remaining={remaining}
             correctCount={correctCount}
             processing={false}
             winnersUrl={null}
@@ -40,5 +44,24 @@ describe('QuizHostControls', () => {
         expect(
             screen.queryByRole('button', { name: 'quiz.host.enlarge_qr' }),
         ).toBeNull();
+    });
+
+    it('range « Terminer le jeu » dans le menu tant qu il reste des questions', () => {
+        controls('idle', null);
+
+        expect(
+            screen.queryByRole('button', { name: 'quiz.host.end' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'quiz.host.more' }),
+        ).toBeTruthy();
+    });
+
+    it('propose de terminer directement une fois les questions jouees', () => {
+        controls('drawn', 1, 0);
+
+        expect(
+            screen.getByRole('button', { name: 'quiz.host.end' }),
+        ).toBeTruthy();
     });
 });

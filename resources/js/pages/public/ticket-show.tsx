@@ -1,12 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
-import { Gamepad2 } from 'lucide-react';
+import { QuizPlayButton } from '@/components/quiz/quiz-play-button';
+import { Head } from '@inertiajs/react';
 import { BrandColorStyle } from '@/components/brand-color-style';
 import { OfflineBanner } from '@/components/offline-banner';
 import { DirectionsLink } from '@/components/public/directions-link';
 import { PreviewBanner } from '@/components/public/preview-banner';
 import { TicketPdfDownload } from '@/components/public/ticket-pdf-download';
 import { BrandedTicket } from '@/components/ticket-template/branded-ticket';
-import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatDateTime } from '@/lib/format-date';
 import type {
@@ -100,19 +99,7 @@ export default function PublicTicketShow({
                     </p>
                 </section>
 
-                {quizUrl && !preview ? (
-                    <Button
-                        asChild
-                        size="lg"
-                        className="h-12 w-full"
-                        data-test="ticket-play-quiz"
-                    >
-                        <Link href={quizUrl}>
-                            <Gamepad2 aria-hidden="true" />
-                            {t('quiz.guest.play')}
-                        </Link>
-                    </Button>
-                ) : null}
+                {quizUrl && !preview ? <QuizPlayButton url={quizUrl} /> : null}
 
                 {ticket.pdfUrl ? (
                     <TicketPdfDownload url={ticket.pdfUrl} preview={preview} />

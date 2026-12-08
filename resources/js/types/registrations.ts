@@ -90,6 +90,8 @@ export type TicketSummary = TicketDesign & {
     pdfUrl: string | null;
     // Le lien de la carte, a s'envoyer par WhatsApp pour la retrouver ; null sans sous-domaine.
     cardUrl: string | null;
+    // Le jeu de questions de l evenement, avec le billet de l invite ; nul sans jeu en cours ou a venir.
+    quizUrl: string | null;
     scheduledSendAt: string | null;
 };
 

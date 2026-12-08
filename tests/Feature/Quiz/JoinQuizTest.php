@@ -203,6 +203,18 @@ class JoinQuizTest extends TestCase
                 ->where('quizUrl', QuizDeviceCookie::path($this->event).'?ticket='.$ticket->id.'&signature='.$ticket->shareSignature()));
     }
 
+    public function test_la_page_du_dossier_propose_de_jouer_avec_le_billet_de_l_invite(): void
+    {
+        $ticket = $this->quizTicket($this->tenant, $this->event);
+        $dossier = $this->tenant->asCurrent(fn () => $ticket->load('registration.event')->registration->signedResumeUrl());
+
+        $this->get((string) $dossier)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('public/registration-show')
+                ->where('registration.ticket.quizUrl', QuizDeviceCookie::path($this->event).'?ticket='.$ticket->id.'&signature='.$ticket->shareSignature()));
+    }
+
     public function test_la_page_du_jeu_propose_le_billet_venu_du_lien(): void
     {
         $ticket = $this->quizTicket($this->tenant, $this->event);

@@ -14,6 +14,7 @@ import { QuizQrDialog } from '@/components/quiz/quiz-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { useQuizChannel } from '@/hooks/use-quiz-channel';
 import { useTranslation } from '@/hooks/use-translation';
+import { isHostShortcut } from '@/lib/quiz-shortcut';
 import { needsStartConfirmation } from '@/lib/quiz-start';
 import { cn } from '@/lib/utils';
 import { quizMode } from '@/routes/tenants';
@@ -145,6 +146,10 @@ export default function QuizHost({
     useEffect(() => {
         const onKey = (keyEvent: KeyboardEvent) => {
             const element = keyEvent.target;
+
+            if (!isHostShortcut(keyEvent)) {
+                return;
+            }
 
             // Q ferme aussi le QR agrandi : avant le garde qui ignore les touches sous une fenetre.
             if (keyEvent.key.toLowerCase() === 'q' && qrOpen) {

@@ -12,13 +12,17 @@ test.beforeEach(async ({ page }) => {
     await page.getByTestId('event-name').fill('Evenement de validation');
 });
 
-test('une fin avant le debut est signalee a la sortie du champ, puis disparait une fois corrigee', async ({ page }) => {
+test('une fin avant le debut est signalee a la sortie du champ, puis disparait une fois corrigee', async ({
+    page,
+}) => {
     await page.getByTestId('event-starts_at').fill('2027-06-12T19:00');
     await page.getByTestId('event-ends_at').fill('2027-06-12T18:00');
     // Sortir du champ declenche la validation du serveur, sans enregistrer.
     await page.getByTestId('event-venue').focus();
 
-    const message = page.getByText('La date de fin doit être après la date de début.');
+    const message = page.getByText(
+        'La date de fin doit être après la date de début.',
+    );
     await expect(message).toBeVisible();
 
     await page.getByTestId('event-ends_at').fill('2027-06-12T22:00');
@@ -29,11 +33,17 @@ test('une fin avant le debut est signalee a la sortie du champ, puis disparait u
     await expect(message).toBeHidden();
 });
 
-test('une fin sans debut est refusee avec un message qui nomme la date de debut', async ({ page }) => {
+test('une fin sans debut est refusee avec un message qui nomme la date de debut', async ({
+    page,
+}) => {
     await page.getByTestId('event-ends_at').fill('2027-06-12T22:00');
     await page.getByTestId('event-venue').focus();
 
-    await expect(page.getByText('Indiquez d’abord la date de début pour donner une date de fin.')).toBeVisible();
+    await expect(
+        page.getByText(
+            'Indiquez d’abord la date de début pour donner une date de fin.',
+        ),
+    ).toBeVisible();
 });
 
 test('le quota de chaque tarif est obligatoire', async ({ page }) => {
@@ -47,10 +57,16 @@ test('le quota de chaque tarif est obligatoire', async ({ page }) => {
 
     // Le navigateur bloque l'envoi d'un champ obligatoire vide : on reste sur le formulaire de creation.
     await expect(page).toHaveURL(/\/events\/new/);
-    expect(await row.getByTestId('price-category-quota').evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
+    expect(
+        await row
+            .getByTestId('price-category-quota')
+            .evaluate((input: HTMLInputElement) => input.validity.valueMissing),
+    ).toBe(true);
 });
 
-test('la somme des quotas ne peut pas depasser la salle : avertissement, puis refus du serveur', async ({ page }) => {
+test('la somme des quotas ne peut pas depasser la salle : avertissement, puis refus du serveur', async ({
+    page,
+}) => {
     await page.getByTestId('event-starts_at').fill('2027-06-12T19:00');
     if ((await page.getByTestId('event-table-group-count').count()) === 0) {
         await page.getByTestId('event-table-group-add').click();
@@ -83,7 +99,9 @@ test('la somme des quotas ne peut pas depasser la salle : avertissement, puis re
     await expect(page.getByText(/quotas additionnés/)).toBeHidden();
 });
 
-test('une date de debut passee est acceptee sur un brouillon sans inscription', async ({ page }) => {
+test('une date de debut passee est acceptee sur un brouillon sans inscription', async ({
+    page,
+}) => {
     await page.getByTestId('event-starts_at').fill('2020-01-01T19:00');
     await page.getByTestId('event-venue').focus();
 
