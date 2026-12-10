@@ -496,7 +496,6 @@ export default function QuizHost({
                                                         ? 0.4
                                                         : 1,
                                                 y: 0,
-                                                scale: isCorrect ? 1.04 : 1,
                                             }}
                                             transition={{
                                                 duration: 0.3,
