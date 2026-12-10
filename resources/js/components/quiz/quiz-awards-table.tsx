@@ -7,38 +7,38 @@ import type { PaginationMeta } from '@/components/list-pagination';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
-import { handedOut } from '@/routes/tenants/events/quiz/draws';
-import type { QuizDrawRow } from '@/types';
+import { handedOut } from '@/routes/tenants/events/quiz/awards';
+import type { QuizAwardRow } from '@/types';
 
 type Props = {
     target: [string, number];
-    rows: QuizDrawRow[];
+    rows: QuizAwardRow[];
     meta: PaginationMeta;
     onPageChange: (page: number) => void;
 };
 
 /**
- * Les tirages du jeu, un par question jouee : qui a gagne, et si le lot a ete remis apres
- * verification de son billet.
+ * Les places des podiums, manche apres manche puis le general : qui a gagne, et si le lot a ete
+ * remis apres verification de son billet.
  */
-export function QuizDrawsTable({ target, rows, meta, onPageChange }: Props) {
+export function QuizAwardsTable({ target, rows, meta, onPageChange }: Props) {
     const { t } = useTranslation();
-    const [handing, setHanding] = useState<QuizDrawRow | null>(null);
+    const [handing, setHanding] = useState<QuizAwardRow | null>(null);
     const [processing, setProcessing] = useState(false);
 
-    const columns: ColumnDef<QuizDrawRow>[] = [
+    const columns: ColumnDef<QuizAwardRow>[] = [
         {
-            id: 'question',
-            header: t('quiz.winners.columns.question'),
+            id: 'round',
+            header: t('quiz.winners.columns.round'),
             enableSorting: false,
-            cell: ({ row }) => (
-                <p className="max-w-md">
-                    <span className="text-muted-foreground mr-1">
-                        {row.original.questionPosition}.
-                    </span>
-                    {row.original.prompt}
-                </p>
-            ),
+            cell: ({ row }) =>
+                row.original.roundName ?? t('quiz.podium.general'),
+        },
+        {
+            id: 'rank',
+            header: t('quiz.winners.columns.rank'),
+            enableSorting: false,
+            cell: ({ row }) => t('quiz.rank', { count: row.original.rank }),
         },
         {
             id: 'winner',
@@ -56,11 +56,13 @@ export function QuizDrawsTable({ target, rows, meta, onPageChange }: Props) {
                             </p>
                         ) : null}
                     </div>
-                ) : (
-                    <span className="text-muted-foreground">
-                        {t('quiz.winners.no_winner')}
-                    </span>
-                ),
+                ) : null,
+        },
+        {
+            id: 'points',
+            header: t('quiz.winners.columns.points'),
+            enableSorting: false,
+            cell: ({ row }) => row.original.points,
         },
         {
             id: 'table',
@@ -102,7 +104,7 @@ export function QuizDrawsTable({ target, rows, meta, onPageChange }: Props) {
                 data={rows}
                 meta={meta}
                 onPageChange={onPageChange}
-                rowTestId="quiz-draw-row"
+                rowTestId="quiz-award-row"
                 emptyState={
                     <p className="text-muted-foreground text-sm">
                         {t('quiz.winners.empty')}

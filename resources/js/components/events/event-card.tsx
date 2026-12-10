@@ -132,7 +132,9 @@ export function EventCard({ tenantSlug, event, permissions, onClose }: Props) {
 
                     <div className="flex flex-wrap gap-1.5">
                         <StatusBadge
-                            tone={eventStatusTones[event.displayStatus] ?? 'muted'}
+                            tone={
+                                eventStatusTones[event.displayStatus] ?? 'muted'
+                            }
                         >
                             {event.statusLabel}
                         </StatusBadge>

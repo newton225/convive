@@ -18,9 +18,10 @@ use Illuminate\Support\Carbon;
  * @property array<int, int> $selected_option_ids
  * @property bool $is_correct
  * @property Carbon $received_at
+ * @property int|null $response_ms
  * @property-read QuizPlayer $player
  */
-#[Fillable(['quiz_player_id', 'quiz_question_id', 'selected_option_ids', 'is_correct', 'received_at'])]
+#[Fillable(['quiz_player_id', 'quiz_question_id', 'selected_option_ids', 'is_correct', 'received_at', 'response_ms'])]
 class QuizAnswer extends Model
 {
     /** @use HasFactory<QuizAnswerFactory> */

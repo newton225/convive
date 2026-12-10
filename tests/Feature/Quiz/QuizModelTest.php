@@ -6,7 +6,7 @@ use App\Enums\StarterProfile;
 use App\Enums\TenantPermission;
 use App\Models\Profile;
 use App\Models\QuizAnswer;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
@@ -57,16 +57,24 @@ class QuizModelTest extends TestCase
         });
     }
 
-    public function test_une_question_n_a_qu_un_tirage(): void
+    public function test_une_place_de_podium_n_est_prise_qu_une_fois(): void
     {
         $tenant = $this->quizTenant();
 
         $this->expectException(UniqueConstraintViolationException::class);
 
         $tenant->asCurrent(function () {
-            $question = QuizQuestion::factory()->single()->create();
-            QuizDraw::factory()->create(['quiz_question_id' => $question->id]);
-            QuizDraw::factory()->create(['quiz_question_id' => $question->id]);
+            $round = QuizRound::factory()->create();
+            $award = [
+                'quiz_id' => $round->quiz_id,
+                'quiz_round_id' => $round->id,
+                'scope' => QuizAward::scopeForRound($round->id),
+                'rank' => 1,
+                'points' => 1,
+                'total_ms' => 1,
+            ];
+            QuizAward::create($award);
+            QuizAward::create($award);
         });
     }
 

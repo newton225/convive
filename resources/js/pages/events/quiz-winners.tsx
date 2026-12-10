@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import Heading from '@/components/heading';
 import type { PaginationMeta } from '@/components/list-pagination';
-import { QuizDrawsTable } from '@/components/quiz/quiz-draws-table';
+import { QuizAwardsTable } from '@/components/quiz/quiz-awards-table';
 import { QuizPlayersTable } from '@/components/quiz/quiz-players-table';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -11,7 +11,7 @@ import { translate, useTranslation } from '@/hooks/use-translation';
 import { index as eventsIndex } from '@/routes/tenants/events';
 import { show as quizShow, winners } from '@/routes/tenants/events/quiz';
 import type {
-    QuizDrawRow,
+    QuizAwardRow,
     QuizPlayerRow,
     QuizWinnersTab,
     Translations,
@@ -21,7 +21,7 @@ type Props = {
     tenant: { slug: string };
     event: { id: number; name: string };
     // La page affichee seulement, de l'onglet choisi : la liste est paginee par le serveur.
-    draws: QuizDrawRow[] | null;
+    awards: QuizAwardRow[] | null;
     players: QuizPlayerRow[] | null;
     meta: PaginationMeta;
     filters: { tab: QuizWinnersTab; search: string | null };
@@ -36,7 +36,7 @@ const Tabs: QuizWinnersTab[] = ['winners', 'players'];
 export default function QuizWinners({
     tenant,
     event,
-    draws,
+    awards,
     players,
     meta,
     filters,
@@ -99,10 +99,10 @@ export default function QuizWinners({
                     </div>
                 </div>
 
-                {draws !== null ? (
-                    <QuizDrawsTable
+                {awards !== null ? (
+                    <QuizAwardsTable
                         target={target}
-                        rows={draws}
+                        rows={awards}
                         meta={meta}
                         onPageChange={(page) => visit({ page })}
                     />

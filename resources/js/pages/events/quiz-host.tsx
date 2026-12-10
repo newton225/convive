@@ -6,7 +6,8 @@ import { BrandColorStyle } from '@/components/brand-color-style';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { QuizGuideDialog } from '@/components/quiz/quiz-guide-dialog';
 import { QuizCountdown } from '@/components/quiz/quiz-countdown';
-import { QuizDrawReel } from '@/components/quiz/quiz-draw-reel';
+import { QuizConfetti } from '@/components/quiz/quiz-confetti';
+import { QuizPodium } from '@/components/quiz/quiz-podium';
 import {
     QuizHostControls,
     type QuizHostGesture,
@@ -24,7 +25,8 @@ import { cn } from '@/lib/utils';
 import { quizMode } from '@/routes/tenants';
 import {
     close,
-    draw,
+    podium,
+    ranking,
     end,
     openNext,
     reveal,
@@ -53,12 +55,13 @@ type Props = {
 
 type Live = { state: QuizState; receivedAt: number };
 
-const gestures = { openNext, close, reveal, draw, end };
+const gestures = { openNext, close, reveal, podium, ranking, end };
 const rehearsalGestures = {
     openNext: rehearsalRoutes.openNext,
     close: rehearsalRoutes.close,
     reveal: rehearsalRoutes.reveal,
-    draw: rehearsalRoutes.draw,
+    podium: rehearsalRoutes.podium,
+    ranking: rehearsalRoutes.ranking,
     end: rehearsalRoutes.end,
 };
 
@@ -169,10 +172,9 @@ export default function QuizHost({
               )
             : 0;
 
-    // Toutes les questions jouees et le dernier gagnant designe, mais le jeu pas termine : les invites
-    // n'ont pas encore leurs resultats.
-    const finishedNotEnded =
-        current.phase === 'drawn' && current.remaining === 0;
+    // Toutes les questions jouees et les podiums montres, mais le jeu pas termine : les invites n'ont
+    // pas encore leurs resultats.
+    const finishedNotEnded = current.nextStep === 'end';
 
     // Fermer ou recharger la page : le navigateur n'autorise que son propre message.
     useEffect(() => {
@@ -255,28 +257,31 @@ export default function QuizHost({
             }
 
             const key = keyEvent.key.toLowerCase();
-            const next: Partial<Record<QuizState['phase'], QuizHostGesture>> = {
-                idle: 'openNext',
-                open: 'close',
-                closed: 'reveal',
-                revealed: 'draw',
-                drawn: 'openNext',
-            };
+            // Le geste attendu a ce moment de la partie ; terminer n'a pas de raccourci.
+            const expected: QuizHostGesture | null =
+                current.phase === 'open'
+                    ? 'close'
+                    : current.phase === 'closed'
+                      ? 'reveal'
+                      : current.nextStep === 'question'
+                        ? 'openNext'
+                        : current.nextStep === 'podium' ||
+                            current.nextStep === 'ranking'
+                          ? current.nextStep
+                          : null;
 
             if (key === ' ') {
-                const gesture = next[current.phase];
-
-                if (
-                    gesture &&
-                    !(gesture === 'openNext' && current.remaining === 0)
-                ) {
+                if (expected) {
                     keyEvent.preventDefault();
-                    requestGesture(gesture);
+                    requestGesture(expected);
                 }
             } else if (key === 'r') {
                 requestGesture('reveal');
-            } else if (key === 't') {
-                play('draw');
+            } else if (
+                key === 'p' &&
+                (expected === 'podium' || expected === 'ranking')
+            ) {
+                play(expected);
             } else if (key === 'q' && canShowQr) {
                 setQrOpen(true);
             } else if (key === 'h') {
@@ -289,7 +294,7 @@ export default function QuizHost({
         return () => window.removeEventListener('keydown', onKey);
     }, [
         current.phase,
-        current.remaining,
+        current.nextStep,
         play,
         requestGesture,
         processing,
@@ -391,13 +396,35 @@ export default function QuizHost({
                 </header>
 
                 <main className="flex flex-1 flex-col items-center justify-center gap-10 py-8">
-                    {current.phase === 'ended' ? (
-                        <p
-                            className="text-6xl font-semibold"
-                            data-test="quiz-host-ended"
-                        >
-                            {t('quiz.host.ended')}
-                        </p>
+                    {current.podiums.length > 0 || current.phase === 'ended' ? (
+                        <div className="flex w-full flex-col items-center gap-8">
+                            {current.phase === 'ended' ? (
+                                <p
+                                    className="text-5xl font-semibold"
+                                    data-test="quiz-host-ended"
+                                >
+                                    {t('quiz.host.ended')}
+                                </p>
+                            ) : (
+                                <QuizConfetti key={current.phase} />
+                            )}
+                            <div
+                                className={cn(
+                                    'grid w-full gap-6',
+                                    current.podiums.length > 1
+                                        ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))]'
+                                        : 'max-w-3xl',
+                                )}
+                            >
+                                {current.podiums.map((entry) => (
+                                    <QuizPodium
+                                        key={entry.roundName ?? 'general'}
+                                        podium={entry}
+                                        size="screen"
+                                    />
+                                ))}
+                            </div>
+                        </div>
                     ) : current.phase === 'idle' || question === null ? (
                         <div
                             className="flex flex-col items-center gap-6 text-center"
@@ -448,107 +475,80 @@ export default function QuizHost({
                                 {question.prompt}
                             </h1>
 
-                            {current.phase === 'drawn' ? (
-                                <QuizDrawReel
-                                    winner={current.winner}
-                                    eligibleCount={current.eligibleCount}
-                                    drawKey={question.id}
-                                />
-                            ) : (
-                                <>
-                                    <div className="grid w-full max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4">
-                                        {question.options.map(
-                                            (option, index) => {
-                                                const isCorrect =
-                                                    revealed &&
-                                                    (
-                                                        current.correctOptionIds ??
-                                                        []
-                                                    ).includes(option.id);
+                            <div className="grid w-full max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4">
+                                {question.options.map((option, index) => {
+                                    const isCorrect =
+                                        revealed &&
+                                        (
+                                            current.correctOptionIds ?? []
+                                        ).includes(option.id);
 
-                                                return (
-                                                    <motion.div
-                                                        key={option.id}
-                                                        initial={{
-                                                            opacity: 0,
-                                                            y: 12,
-                                                        }}
-                                                        animate={{
-                                                            opacity:
-                                                                revealed &&
-                                                                !isCorrect
-                                                                    ? 0.4
-                                                                    : 1,
-                                                            y: 0,
-                                                            scale: isCorrect
-                                                                ? 1.04
-                                                                : 1,
-                                                        }}
-                                                        transition={{
-                                                            duration: 0.3,
-                                                            delay: revealed
-                                                                ? 0
-                                                                : index * 0.07,
-                                                        }}
-                                                        className={cn(
-                                                            'flex items-center gap-4 rounded-xl px-6 py-5 text-3xl',
-                                                            isCorrect
-                                                                ? 'bg-white text-[var(--brand-primary)]'
-                                                                : 'bg-white/15',
-                                                        )}
-                                                        data-test={`quiz-host-option-${option.label}`}
-                                                        data-correct={
-                                                            isCorrect
-                                                                ? 'true'
-                                                                : undefined
-                                                        }
-                                                    >
-                                                        <span className="font-semibold">
-                                                            {option.label.slice(
-                                                                0,
-                                                                1,
-                                                            )}
-                                                        </span>
-                                                        <span>
-                                                            {option.text}
-                                                        </span>
-                                                    </motion.div>
-                                                );
-                                            },
-                                        )}
-                                    </div>
-
-                                    <div className="w-full max-w-md">
-                                        {current.phase === 'open' &&
-                                        question.closesAt ? (
-                                            <QuizCountdown
-                                                closesAt={question.closesAt}
-                                                openedSeconds={
-                                                    question.durationSeconds
-                                                }
-                                                serverNow={current.serverNow}
-                                                receivedAt={live.receivedAt}
-                                                size="screen"
-                                            />
-                                        ) : null}
-                                        <p
-                                            className="mt-4 text-center text-2xl"
-                                            data-test="quiz-host-count"
+                                    return (
+                                        <motion.div
+                                            key={option.id}
+                                            initial={{
+                                                opacity: 0,
+                                                y: 12,
+                                            }}
+                                            animate={{
+                                                opacity:
+                                                    revealed && !isCorrect
+                                                        ? 0.4
+                                                        : 1,
+                                                y: 0,
+                                                scale: isCorrect ? 1.04 : 1,
+                                            }}
+                                            transition={{
+                                                duration: 0.3,
+                                                delay: revealed
+                                                    ? 0
+                                                    : index * 0.07,
+                                            }}
+                                            className={cn(
+                                                'flex items-center gap-4 rounded-xl px-6 py-5 text-3xl',
+                                                isCorrect
+                                                    ? 'bg-white text-[var(--brand-primary)]'
+                                                    : 'bg-white/15',
+                                            )}
+                                            data-test={`quiz-host-option-${option.label}`}
+                                            data-correct={
+                                                isCorrect ? 'true' : undefined
+                                            }
                                         >
-                                            {revealed
-                                                ? t('quiz.host.correct_count', {
-                                                      count:
-                                                          current.correctCount ??
-                                                          0,
-                                                  })
-                                                : t('quiz.host.answers_of', {
-                                                      count: answerCount,
-                                                      players: playerCount,
-                                                  })}
-                                        </p>
-                                    </div>
-                                </>
-                            )}
+                                            <span className="font-semibold">
+                                                {option.label.slice(0, 1)}
+                                            </span>
+                                            <span>{option.text}</span>
+                                        </motion.div>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="w-full max-w-md">
+                                {current.phase === 'open' &&
+                                question.closesAt ? (
+                                    <QuizCountdown
+                                        closesAt={question.closesAt}
+                                        openedSeconds={question.durationSeconds}
+                                        serverNow={current.serverNow}
+                                        receivedAt={live.receivedAt}
+                                        size="screen"
+                                    />
+                                ) : null}
+                                <p
+                                    className="mt-4 text-center text-2xl"
+                                    data-test="quiz-host-count"
+                                >
+                                    {revealed
+                                        ? t('quiz.host.correct_count', {
+                                              count: current.correctCount ?? 0,
+                                          })
+                                        : t('quiz.host.answers_of', {
+                                              count: answerCount,
+                                              players: playerCount,
+                                          })}
+                                </p>
+                            </div>
                         </QuizQuestionIntro>
                     )}
                     {finishedNotEnded ? (
@@ -605,7 +605,7 @@ export default function QuizHost({
                         <QuizHostControls
                             phase={current.phase}
                             remaining={current.remaining}
-                            correctCount={current.correctCount}
+                            nextStep={current.nextStep}
                             revealWait={revealWait}
                             processing={processing}
                             winnersUrl={rehearsal ? null : winners(target).url}

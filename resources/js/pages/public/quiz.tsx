@@ -11,6 +11,7 @@ import { QuizGuestMessage } from '@/components/quiz/quiz-guest-message';
 import { QuizHistory } from '@/components/quiz/quiz-history';
 import { QuizJoinPanel } from '@/components/quiz/quiz-join-panel';
 import { QuizOptionPicker } from '@/components/quiz/quiz-option-picker';
+import { QuizPodium } from '@/components/quiz/quiz-podium';
 import { QuizQuestionHeader } from '@/components/quiz/quiz-question-header';
 import { QuizRehearsalJoinPanel } from '@/components/quiz/quiz-rehearsal-join-panel';
 import { QuizRehearsalRibbon } from '@/components/quiz/quiz-rehearsal-ribbon';
@@ -113,7 +114,7 @@ export default function PublicQuiz({
 
             if (
                 player &&
-                (next.phase === 'revealed' || next.phase === 'drawn')
+                ['revealed', 'podium', 'ranking'].includes(next.phase)
             ) {
                 window.setTimeout(
                     () => router.reload({ only: ['result'] }),
@@ -293,6 +294,20 @@ export default function PublicQuiz({
             );
         }
 
+        if (current.phase === 'podium' || current.phase === 'ranking') {
+            return (
+                <div className="space-y-6">
+                    {standing()}
+                    {current.podiums.map((podium) => (
+                        <QuizPodium
+                            key={podium.roundName ?? 'general'}
+                            podium={podium}
+                        />
+                    ))}
+                </div>
+            );
+        }
+
         return (
             <div className="space-y-6">
                 {outcome()}
@@ -301,8 +316,13 @@ export default function PublicQuiz({
         );
     };
 
-    const outcome = () => {
-        if (questionResult?.won) {
+    // Sa place au podium de la manche, ou au classement general.
+    const standing = () => {
+        if (!questionResult) {
+            return null;
+        }
+
+        if (questionResult.rank !== null && questionResult.rank <= 3) {
             return (
                 <Card
                     className="border-0 bg-[var(--brand-primary)] text-white"
@@ -315,7 +335,7 @@ export default function PublicQuiz({
                             aria-hidden="true"
                         />
                         <p className="text-2xl font-semibold">
-                            {t('quiz.guest.won_title')}
+                            {t('quiz.guest.podium_won')}
                         </p>
                         <p>
                             {rehearsal
@@ -327,6 +347,26 @@ export default function PublicQuiz({
             );
         }
 
+        return (
+            <QuizGuestMessage
+                test="quiz-standing"
+                text={
+                    questionResult.rank === null
+                        ? t('quiz.guest.no_points')
+                        : t('quiz.guest.your_place', {
+                              rank: t('quiz.rank', {
+                                  count: questionResult.rank,
+                              }),
+                              points: t('quiz.podium.points', {
+                                  count: questionResult.points,
+                              }),
+                          })
+                }
+            />
+        );
+    };
+
+    const outcome = () => {
         if (!questionResult) {
             return (
                 <QuizGuestMessage
@@ -336,33 +376,32 @@ export default function PublicQuiz({
             );
         }
 
+        const total = t('quiz.guest.round_points', {
+            points: t('quiz.podium.points', { count: questionResult.points }),
+        });
+
         if (!questionResult.answered) {
             return (
                 <QuizGuestMessage
                     test="quiz-not-answered"
                     text={t('quiz.guest.not_answered')}
+                    help={total}
                 />
             );
         }
 
-        if (questionResult.correct) {
-            return (
-                <QuizGuestMessage
-                    test="quiz-correct"
-                    text={t('quiz.guest.correct')}
-                    help={
-                        current.phase === 'drawn'
-                            ? t('quiz.guest.lost_draw')
-                            : current.correctCount === 1
-                              ? t('quiz.guest.correct_alone')
-                              : t('quiz.guest.correct_help')
-                    }
-                />
-            );
-        }
-
-        return (
-            <QuizGuestMessage test="quiz-wrong" text={t('quiz.guest.wrong')} />
+        return questionResult.correct ? (
+            <QuizGuestMessage
+                test="quiz-correct"
+                text={t('quiz.guest.correct')}
+                help={total}
+            />
+        ) : (
+            <QuizGuestMessage
+                test="quiz-wrong"
+                text={t('quiz.guest.wrong')}
+                help={total}
+            />
         );
     };
 

@@ -47,7 +47,7 @@ return [
                         'Organisation: name, legal identity (company name, legal form, trade register number, tax number, address), logo, banner, stamp and signature, payout accounts (channel, number, holder), members and their profiles.',
                         'Guests: name, phone number, email address when provided, unit, name and unit of companions, amount due, and the payment proof submitted (screenshot, transaction reference, channel, free note).',
                         'Tickets and entry: the ticket issued, its QR code, and the scans recorded at the entrance (date, time, agent).',
-                        'Quiz game, if the organiser runs one on the day of the event: the ticket that plays, the answers given to each question (right or wrong), the prizes drawn and the handing over of the prize. The phone that plays is only recognised by a random token, of which only a fingerprint is kept.',
+                        'Quiz game, if the organiser runs one on the day of the event: the ticket that plays, the answers given to each question (right or wrong), the points, response times, podium places and the handing over of the prize. The phone that plays is only recognised by a random token, of which only a fingerprint is kept.',
                         'Subscription: the plan, the invoices and the payment status. Card payment is handled by Stripe: :app neither receives nor stores your card number.',
                         'Log: every sensitive action is recorded with its author, the date, the IP address and the browser used.',
                         'Audience measurement: only on the home page and the featured events page, and only if you accept it.',

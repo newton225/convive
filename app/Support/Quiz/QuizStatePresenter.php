@@ -17,10 +17,8 @@ use App\Models\QuizQuestion;
  */
 final class QuizStatePresenter
 {
-    private const RevealedPhases = [QuizPhase::Revealed, QuizPhase::Drawn];
-
     /**
-     * @return array{phase: string, serverNow: string, question: array<string, mixed>|null, correctOptionIds: array<int, int>|null, correctCount: int|null, answerCount: int, winner: array{name: string, tableNumber: int|null}|null, drawn: bool, eligibleCount: int|null, remaining: int, playerCount: int}
+     * @return array{phase: string, serverNow: string, question: array<string, mixed>|null, correctOptionIds: array<int, int>|null, correctCount: int|null, answerCount: int, nextStep: string|null, podiums: array<int, array<string, mixed>>, remaining: int, playerCount: int}
      */
     public static function forScreen(Quiz $quiz): array
     {
@@ -28,9 +26,8 @@ final class QuizStatePresenter
         $ordered = $quiz->askedOrder();
         $question = $quiz->current_question_id === null
             ? null
-            : QuizQuestion::with(['options', 'round', 'draw.winner.ticket.registration.tableAssignment.seatingTable'])->find($quiz->current_question_id);
-        $revealed = $question !== null && in_array($quiz->phase, self::RevealedPhases, true);
-        $draw = $question?->draw;
+            : QuizQuestion::with(['options', 'round'])->find($quiz->current_question_id);
+        $revealed = $question !== null && $quiz->phase->showsAnswer();
 
         return [
             'phase' => $quiz->phase->value,
@@ -54,10 +51,9 @@ final class QuizStatePresenter
             'correctOptionIds' => $revealed ? $question->correctOptionIds() : null,
             'correctCount' => $revealed ? QuizAnswer::where('quiz_question_id', $question->id)->where('is_correct', true)->count() : null,
             'answerCount' => $question === null ? 0 : QuizAnswer::where('quiz_question_id', $question->id)->count(),
-            'winner' => $draw?->winner === null ? null : self::winner($draw->winner),
-            'drawn' => $draw !== null,
-            // Une seule bonne reponse retenue : elle gagne, l'ecran et les telephones ne parlent pas de tirage.
-            'eligibleCount' => $draw?->eligible_count,
+            'nextStep' => $quiz->nextStep(),
+            // Les podiums a montrer maintenant : celui de la manche, le general, ou tous a la fin.
+            'podiums' => QuizPodiums::visible($quiz),
             'remaining' => $ordered->whereNull('played_at')->count(),
             'playerCount' => $quiz->joinedPlayerCount(),
         ];
@@ -88,17 +84,6 @@ final class QuizStatePresenter
         return [
             'name' => $player->displayName(),
             'answeredOptionIds' => $answer?->selected_option_ids,
-        ];
-    }
-
-    /**
-     * @return array{name: string, tableNumber: int|null}
-     */
-    public static function winner(QuizPlayer $player): array
-    {
-        return [
-            'name' => $player->displayName(),
-            'tableNumber' => $player->tableNumber(),
         ];
     }
 }

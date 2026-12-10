@@ -33,7 +33,7 @@ const Commands = [
     { key: 'open', shortcut: null },
     { key: 'close', shortcut: null },
     { key: 'reveal', shortcut: 'R' },
-    { key: 'draw', shortcut: 'T' },
+    { key: 'podium', shortcut: 'P' },
     { key: 'qr', shortcut: 'Q' },
     { key: 'hide', shortcut: 'H' },
 ] as const;

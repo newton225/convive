@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Events;
 
-use App\Actions\Quiz\DrawQuizWinner;
 use App\Actions\Quiz\HostQuiz;
 use App\Enums\BrandFile;
 use App\Http\Controllers\Controller;
@@ -70,9 +69,14 @@ class QuizHostController extends Controller
         return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->reveal($quiz, $request->user()));
     }
 
-    public function draw(Request $request, Tenant $tenant, Event $event, DrawQuizWinner $draw): RedirectResponse
+    public function podium(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
     {
-        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $draw->handle($quiz, $request->user()));
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->showPodium($quiz, $request->user()));
+    }
+
+    public function ranking(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse
+    {
+        return $this->gesture($request, $tenant, $event, fn (Quiz $quiz) => $host->showRanking($quiz, $request->user()));
     }
 
     public function end(Request $request, Tenant $tenant, Event $event, HostQuiz $host): RedirectResponse

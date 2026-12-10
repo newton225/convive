@@ -21,6 +21,7 @@ export function QuizPlayButton({ url, requiresArrival, ended }: Props) {
         ...(requiresArrival ? ['how_arrival'] : []),
         'how_open',
         'how_answer',
+        'how_scoring',
     ];
 
     if (ended) {

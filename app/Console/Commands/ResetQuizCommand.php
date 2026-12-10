@@ -44,7 +44,7 @@ class ResetQuizCommand extends Command
             }
 
             $this->table(
-                ['Organisation', 'Evenement', 'Etat', 'Questions gardees', 'Joueurs', 'Reponses', 'Tirages'],
+                ['Organisation', 'Evenement', 'Etat', 'Questions gardees', 'Joueurs', 'Reponses', 'Podiums'],
                 [[$tenant->name, $event->name, $quiz->phase->value, $quiz->questions()->count(), ...array_values($reset->counts($quiz))]],
             );
 

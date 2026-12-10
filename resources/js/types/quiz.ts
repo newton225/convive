@@ -5,7 +5,8 @@ export type QuizPhaseValue =
     | 'open'
     | 'closed'
     | 'revealed'
-    | 'drawn'
+    | 'podium'
+    | 'ranking'
     | 'ended';
 
 // L'editeur (`Support\Quiz\QuizEditorPresenter`) : bonnes reponses comprises, back-office seulement.
@@ -75,11 +76,6 @@ export type QuizLiveQuestion = {
     total: number;
 };
 
-export type QuizWinner = {
-    name: string;
-    tableNumber: number | null;
-} | null;
-
 export type QuizState = {
     phase: QuizPhaseValue;
     serverNow: string;
@@ -87,10 +83,10 @@ export type QuizState = {
     correctOptionIds: number[] | null;
     correctCount: number | null;
     answerCount: number;
-    winner: QuizWinner;
-    drawn: boolean;
-    // Bonnes reponses retenues a la designation : 1, le gagnant l'est sans tirage.
-    eligibleCount: number | null;
+    // Ce que l'animateur fait ensuite.
+    nextStep: 'question' | 'podium' | 'ranking' | 'end' | null;
+    // Les podiums affiches en ce moment.
+    podiums: QuizPodiumData[];
     // Telephones qui jouent en ce moment.
     playerCount: number;
     remaining: number;
@@ -106,7 +102,9 @@ export type QuizResult = {
     questionId: number;
     answered: boolean;
     correct: boolean | null;
-    won: boolean;
+    // La place dans la manche, ou dans le jeu au classement general.
+    rank: number | null;
+    points: number;
 };
 
 // Le canal public du jeu sur Reverb (`quiz.{organisation}.{jeu}`) et son identifiant d'organisation.
@@ -115,18 +113,18 @@ export type QuizChannel = {
 };
 
 // La liste des gagnants (`Events\QuizWinnerController`), onglet par onglet.
-export type QuizDrawRow = {
+export type QuizAwardRow = {
     id: number;
-    questionPosition: number;
-    prompt: string;
+    // Nulle : le classement general.
+    roundName: string | null;
+    rank: number;
+    points: number;
     winner: {
         playerId: number;
         name: string;
         reference: string | null;
         tableNumber: number | null;
     } | null;
-    eligibleCount: number;
-    drawnAt: string;
     handedOutAt: string | null;
 };
 
@@ -203,13 +201,29 @@ export type QuizRehearsalTicket = {
 
 // « Mes resultats » d'un joueur, une fois le jeu termine (`QuizPlayerHistory`).
 export type QuizHistory = {
-    wins: number[];
+    standings: {
+        roundName: string | null;
+        rank: number | null;
+        points: number;
+    }[];
+    podiums: QuizPodiumData[];
     questions: {
         question: QuizLiveQuestion;
         chosenOptionIds: number[] | null;
         correctOptionIds: number[];
         answered: boolean;
         correct: boolean | null;
-        won: boolean;
+    }[];
+};
+
+// Un podium tel que la salle le voit (`QuizPodiums`).
+export type QuizPodiumData = {
+    // Nulle : le classement general.
+    roundName: string | null;
+    entries: {
+        rank: number;
+        name: string;
+        tableNumber: number | null;
+        points: number;
     }[];
 };

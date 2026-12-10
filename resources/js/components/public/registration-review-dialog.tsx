@@ -79,9 +79,7 @@ export function RegistrationReviewDialog({
                                                 ? 'guest.registration.summary.guest'
                                                 : 'guest.registration.summary.companion',
                                         )}
-                                        {person.unit
-                                            ? ` · ${person.unit}`
-                                            : ''}
+                                        {person.unit ? ` · ${person.unit}` : ''}
                                         {person.category
                                             ? ` · ${person.category}`
                                             : ''}

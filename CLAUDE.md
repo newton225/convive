@@ -958,10 +958,13 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   l'entree** sauf si l'organisation leve l'exigence. Un billet deja lie est refuse ; l'equipe le libere.
 - **L'heure du serveur fait foi** : reponse acceptee jusqu'a la fin du temps plus deux secondes
   (`Quiz::GraceSeconds`), une seule par question. Choix multiple : tout ou rien.
-- **Un gagnant par question**, tire au sort au serveur (`DrawQuizWinner`, `random_int`) parmi les reponses
-  justes d'inscriptions encore confirmees. Un invite peut gagner plusieurs fois. Personne de juste : pas de
-  gagnant, aucun report. Chaque geste de l'animateur, le tirage, la remise du lot et la liberation sont
-  journalises.
+- **Classement a points** (decision du 2026-12-10, a la place du tirage par question) : un point par bonne
+  reponse a une question dont la reponse a ete affichee (`revealed_at`) ; a egalite, le plus petit temps cumule sur
+  les reponses justes (`quiz_answers.response_ms`, `question_opened_ms`). Les trois premiers de chaque manche
+  (« Afficher le podium », obligatoire avant la manche suivante), puis du jeu entier s'il y a plusieurs manches
+  (`QuizRanking`, `QuizPodiums`). Podiums figes (`quiz_awards`), lots remis dessus ; seules les inscriptions
+  encore confirmees y montent ; une meme personne peut monter sur plusieurs. Terminer avant la fin les etablit.
+  La table `quiz_draws` de l'ancien tirage reste, sans usage. Chaque geste est journalise.
 - **Jamais la bonne reponse avant la revelation** : `QuizStatePresenter` est le seul endroit qui la rend,
   et la revelation est refusee tant que des reponses sont encore acceptees.
 - **Direct par Reverb**, canal public `quiz.{organisation}.{jeu}` (ce qui y passe est deja projete). Le
@@ -987,10 +990,10 @@ Un QCM projete le jour J, joue sur les telephones des invites, un lot par questi
   d'office au seul Proprietaire) ; la demonstration avec `quiz.host`.
 - **Mes resultats** (decision du 2026-12-08) : une fois le jeu termine, le telephone montre les gains et les
   reponses du joueur (`QuizPlayerHistory`), et le bouton du billet devient « Voir mes resultats ». Seules les
-  questions dont le gagnant a ete designe y figurent (leur reponse a ete affichee). Acces par le cookie ou par le
+  questions dont la reponse a ete affichee y figurent. Acces par le cookie ou par le
   lien signe du billet, **pendant 3 heures apres la fin du jeu** (`Quiz::ResultsVisibleHours`),
   puis plus rien.
-- **Fin du jeu** (decision du 2026-12-08) : toutes les questions jouees et designees, l'ecran invite a terminer ;
+- **Fin du jeu** (decision du 2026-12-08) : toutes les questions jouees et les podiums montres, l'ecran invite a terminer ;
   sortir par « Mode jeu » ou « Gagnants » propose « Terminer et quitter » ou « Rester » (fermer l'onglet n'a que le
   message du navigateur). Oublie, le jeu se termine seul apres 30 minutes (`EndFinishedQuizzes`, tache planifiee).
   Tant qu'il reste des questions, jamais.

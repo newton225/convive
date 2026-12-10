@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Quiz;
 
-use App\Actions\Quiz\DrawQuizWinner;
 use App\Actions\Quiz\HostQuiz;
 use App\Enums\RegistrationStatus;
 use App\Events\Quiz\QuizAnswerCountChanged;
@@ -227,11 +226,11 @@ class SubmitQuizAnswerTest extends TestCase
         $this->tenant->asCurrent(fn () => app(HostQuiz::class)->reveal($this->quiz, $this->owner));
 
         $this->withCookie(QuizDeviceCookie::Name, $this->device)->get($page)
-            ->assertInertia(fn ($inertia) => $inertia->where('result.correct', true)->where('result.won', false));
+            ->assertInertia(fn ($inertia) => $inertia->where('result.correct', true)->where('result.points', 1)->where('result.rank', 1));
 
-        $this->tenant->asCurrent(fn () => app(DrawQuizWinner::class)->handle($this->quiz, $this->owner));
+        $this->tenant->asCurrent(fn () => app(HostQuiz::class)->showPodium($this->quiz, $this->owner));
 
         $this->withCookie(QuizDeviceCookie::Name, $this->device)->get($page)
-            ->assertInertia(fn ($inertia) => $inertia->where('result.won', true)->where('state.winner.name', 'Kouame Aya'));
+            ->assertInertia(fn ($inertia) => $inertia->where('result.rank', 1)->where('state.podiums.0.entries.0.name', 'Kouame Aya'));
     }
 }

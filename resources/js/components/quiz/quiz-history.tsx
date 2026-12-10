@@ -1,5 +1,6 @@
 import { PartyPopper } from 'lucide-react';
 import { QuizAnswerRecap } from '@/components/quiz/quiz-answer-recap';
+import { QuizPodium } from '@/components/quiz/quiz-podium';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import type { QuizHistory as History } from '@/types';
@@ -10,15 +11,18 @@ type Props = {
 };
 
 /**
- * « Mes resultats », une fois le jeu termine (decision du 2026-12-08) : d'abord les gains et quoi
- * faire, puis chaque question avec le choix de l'invite et la bonne reponse.
+ * « Mes resultats », une fois le jeu termine : sa place a chaque manche et au general, les podiums,
+ * puis chaque question avec son choix et la bonne reponse.
  */
 export function QuizHistory({ history, rehearsal }: Props) {
     const { t } = useTranslation();
+    const onPodium = history.standings.some(
+        (standing) => standing.rank !== null && standing.rank <= 3,
+    );
 
     return (
         <div className="space-y-6" data-test="quiz-history">
-            {history.wins.length > 0 ? (
+            {onPodium ? (
                 <Card className="border-0 bg-[var(--brand-primary)] text-white">
                     <CardContent className="space-y-2 py-6 text-center">
                         <PartyPopper
@@ -26,10 +30,7 @@ export function QuizHistory({ history, rehearsal }: Props) {
                             aria-hidden="true"
                         />
                         <p className="text-xl font-semibold">
-                            {t('quiz.guest.history.won', {
-                                count: history.wins.length,
-                                questions: history.wins.join(', '),
-                            })}
+                            {t('quiz.guest.podium_won')}
                         </p>
                         <p>
                             {rehearsal
@@ -38,11 +39,32 @@ export function QuizHistory({ history, rehearsal }: Props) {
                         </p>
                     </CardContent>
                 </Card>
-            ) : (
-                <p className="text-muted-foreground text-center text-sm">
-                    {t('quiz.guest.history.no_win')}
-                </p>
-            )}
+            ) : null}
+
+            <ul className="space-y-1 text-sm" data-test="quiz-history-places">
+                {history.standings.map((standing) => (
+                    <li
+                        key={standing.roundName ?? 'general'}
+                        className="flex justify-between gap-3"
+                    >
+                        <span>
+                            {standing.roundName ?? t('quiz.podium.general')}
+                        </span>
+                        <span className="font-medium">
+                            {standing.rank === null
+                                ? t('quiz.guest.unranked')
+                                : `${t('quiz.rank', { count: standing.rank })} · ${t('quiz.podium.points', { count: standing.points })}`}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+
+            {history.podiums.map((podium) => (
+                <QuizPodium
+                    key={podium.roundName ?? 'general'}
+                    podium={podium}
+                />
+            ))}
 
             {history.questions.length > 0 ? (
                 <h2 className="text-lg font-semibold">
@@ -58,13 +80,11 @@ export function QuizHistory({ history, rehearsal }: Props) {
                         correctOptionIds={entry.correctOptionIds}
                     />
                     <p className="text-sm font-medium">
-                        {entry.won
-                            ? t('quiz.guest.history.result_won')
-                            : !entry.answered
-                              ? t('quiz.guest.not_answered')
-                              : entry.correct
-                                ? t('quiz.guest.correct')
-                                : t('quiz.guest.wrong')}
+                        {!entry.answered
+                            ? t('quiz.guest.not_answered')
+                            : entry.correct
+                              ? t('quiz.guest.correct')
+                              : t('quiz.guest.wrong')}
                     </p>
                     {/* La bonne reponse rappelee en clair sous une reponse fausse ou absente. */}
                     {entry.correct ? null : (

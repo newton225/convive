@@ -6,7 +6,7 @@ use App\Actions\Quiz\HostQuiz;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Quiz;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\Tenant;
 use App\Support\ListPage;
@@ -35,29 +35,29 @@ class QuizWinnerController extends Controller
         $tab = in_array($request->input('filter.tab'), self::Tabs, true) ? $request->input('filter.tab') : 'winners';
         $search = trim((string) $request->input('filter.search', ''));
         $matchesRegistration = fn (Builder $registration) => $registration->where(fn (Builder $any) => UnaccentedSearch::apply($any, ['name', 'reference'], $search));
-        $positions = $quiz->askedOrder()->pluck('id')->flip();
 
         if ($tab === 'winners') {
-            $query = QuizDraw::query()
-                ->whereHas('question.round', fn (Builder $round) => $round->where('quiz_id', $quiz->id))
-                ->with(['question', 'winner.ticket.registration.tableAssignment.seatingTable'])
-                ->when($search !== '', fn (Builder $draws) => $draws->whereHas('winner.ticket.registration', $matchesRegistration))
-                ->orderByDesc('drawn_at')
-                ->orderByDesc('id');
+            $query = QuizAward::query()
+                ->where('quiz_id', $quiz->id)
+                ->with(['round', 'player.ticket.registration.tableAssignment.seatingTable'])
+                ->when($search !== '', fn (Builder $awards) => $awards->whereHas('player.ticket.registration', $matchesRegistration))
+                // Manche apres manche, le classement general en dernier.
+                ->orderByRaw('case when quiz_round_id is null then 1 else 0 end')
+                ->orderBy('quiz_round_id')
+                ->orderBy('rank');
 
-            $page = ListPage::of($query, $request)->through(fn (QuizDraw $draw) => [
-                'id' => $draw->id,
-                'questionPosition' => (int) ($positions[$draw->quiz_question_id] ?? 0) + 1,
-                'prompt' => $draw->question->prompt,
-                'winner' => $draw->winner === null ? null : [
-                    'playerId' => $draw->winner->id,
-                    'name' => $draw->winner->displayName(),
-                    'reference' => $draw->winner->ticket?->registration->reference,
-                    'tableNumber' => $draw->winner->tableNumber(),
+            $page = ListPage::of($query, $request)->through(fn (QuizAward $award) => [
+                'id' => $award->id,
+                'roundName' => $award->round?->name,
+                'rank' => $award->rank,
+                'points' => $award->points,
+                'winner' => $award->player === null ? null : [
+                    'playerId' => $award->player->id,
+                    'name' => $award->player->displayName(),
+                    'reference' => $award->player->ticket?->registration->reference,
+                    'tableNumber' => $award->player->tableNumber(),
                 ],
-                'eligibleCount' => $draw->eligible_count,
-                'drawnAt' => $draw->drawn_at->toISOString(),
-                'handedOutAt' => $draw->handed_out_at?->toISOString(),
+                'handedOutAt' => $award->handed_out_at?->toISOString(),
             ]);
         } else {
             $query = QuizPlayer::query()
@@ -81,19 +81,19 @@ class QuizWinnerController extends Controller
             'tenant' => ['slug' => $tenant->slug],
             'event' => ['id' => $event->id, 'name' => $event->name],
             // Une seule des deux listes, celle de l'onglet choisi.
-            'draws' => $tab === 'winners' ? collect($page->items())->values() : null,
+            'awards' => $tab === 'winners' ? collect($page->items())->values() : null,
             'players' => $tab === 'players' ? collect($page->items())->values() : null,
             'meta' => ListPage::meta($page),
             'filters' => ['tab' => $tab, 'search' => $search !== '' ? $search : null],
         ]);
     }
 
-    public function markHandedOut(Request $request, Tenant $tenant, Event $event, QuizDraw $draw, HostQuiz $host): RedirectResponse
+    public function markHandedOut(Request $request, Tenant $tenant, Event $event, QuizAward $award, HostQuiz $host): RedirectResponse
     {
         Gate::authorize('host', [Quiz::class, $tenant]);
-        abort_unless($draw->question->round->quiz->event_id === $event->id, 404);
+        abort_unless($award->quiz->event_id === $event->id, 404);
 
-        $host->markHandedOut($draw, $request->user());
+        $host->markHandedOut($award, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quiz.flash.handed_out')]);
 

@@ -8,7 +8,7 @@ use App\Enums\TenantPermission;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Event;
 use App\Models\Quiz;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
@@ -180,12 +180,13 @@ class QuizRehearsalTest extends TestCase
 
         $this->travel($question->duration_seconds + Quiz::GraceSeconds + 1)->seconds();
         $this->actingAs($this->owner)->post(route('tenants.events.quiz.rehearsal.reveal', [$this->tenant, $this->event]))->assertSessionHasNoErrors();
-        $this->actingAs($this->owner)->post(route('tenants.events.quiz.rehearsal.draw', [$this->tenant, $this->event]))->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('tenants.events.quiz.rehearsal.end', [$this->tenant, $this->event]))->assertSessionHasNoErrors();
 
-        $this->tenant->asCurrent(function () use ($rehearsal, $question) {
-            $draw = QuizDraw::where('quiz_question_id', $question->id)->sole();
-            $this->assertSame('Aya', $draw->winner?->displayName());
-            $this->assertSame(QuizPhase::Drawn, $rehearsal->refresh()->phase);
+        $this->tenant->asCurrent(function () use ($rehearsal) {
+            $award = QuizAward::where('quiz_id', $rehearsal->id)->sole();
+            $this->assertSame('Aya', $award->player?->displayName());
+            $this->assertSame(1, $award->points);
+            $this->assertSame(QuizPhase::Ended, $rehearsal->refresh()->phase);
 
             $this->quiz->refresh();
             $this->assertSame(QuizPhase::Idle, $this->quiz->phase);

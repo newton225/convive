@@ -7,7 +7,7 @@ use App\Events\Quiz\QuizStateChanged;
 use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
@@ -56,7 +56,7 @@ class QuizHistoryTest extends TestCase
             $drawn = QuizQuestion::factory()->single('C')->create(['quiz_round_id' => $round->id, 'position' => 1]);
             $undrawn = QuizQuestion::factory()->single('A')->create(['quiz_round_id' => $round->id, 'position' => 2]);
             QuizQuestion::factory()->single('B')->create(['quiz_round_id' => $round->id, 'position' => 3]);
-            $drawn->update(['played_at' => now()]);
+            $drawn->update(['played_at' => now(), 'revealed_at' => now()]);
             $undrawn->update(['played_at' => now()]);
 
             $player = QuizPlayer::factory()->forTicket($this->ticket)->create([
@@ -64,12 +64,14 @@ class QuizHistoryTest extends TestCase
                 'device_token_hash' => QuizPlayer::hashToken($this->device),
             ]);
             QuizAnswer::factory()->create(['quiz_player_id' => $player->id, 'quiz_question_id' => $drawn->id, 'is_correct' => true]);
-            QuizDraw::create([
-                'quiz_question_id' => $drawn->id,
-                'winner_player_id' => $player->id,
-                'eligible_count' => 1,
-                'drawn_by_user_id' => 1,
-                'drawn_at' => now(),
+            QuizAward::create([
+                'quiz_id' => $this->quiz->id,
+                'quiz_round_id' => $round->id,
+                'scope' => QuizAward::scopeForRound($round->id),
+                'rank' => 1,
+                'quiz_player_id' => $player->id,
+                'points' => 1,
+                'total_ms' => 1000,
             ]);
         });
     }
@@ -96,10 +98,11 @@ class QuizHistoryTest extends TestCase
         $this->endGame();
 
         $this->open(device: $this->device)->assertOk()->assertInertia(fn ($page) => $page
-            ->where('history.wins', [1])
+            ->where('history.standings.0.rank', 1)
+            ->where('history.standings.0.points', 1)
+            ->where('history.podiums.0.entries.0.name', 'Kouame Aya')
             ->has('history.questions', 1)
             ->where('history.questions.0.question.position', 1)
-            ->where('history.questions.0.won', true)
             ->where('history.questions.0.answered', true)
             ->has('history.questions.0.correctOptionIds', 1));
     }
@@ -109,7 +112,7 @@ class QuizHistoryTest extends TestCase
         $this->endGame();
 
         $this->open("?ticket={$this->ticket->id}&signature={$this->ticket->shareSignature()}")
-            ->assertInertia(fn ($page) => $page->where('history.wins', [1]));
+            ->assertInertia(fn ($page) => $page->where('history.standings.0.rank', 1));
         $this->open("?ticket={$this->ticket->id}&signature=faux")
             ->assertInertia(fn ($page) => $page->where('history', null));
         $this->open()->assertInertia(fn ($page) => $page->where('history', null));
@@ -122,7 +125,7 @@ class QuizHistoryTest extends TestCase
         $query = "?ticket={$this->ticket->id}&signature={$this->ticket->shareSignature()}";
 
         $this->travel(3)->hours();
-        $this->open($query)->assertInertia(fn ($page) => $page->where('history.wins', [1]));
+        $this->open($query)->assertInertia(fn ($page) => $page->where('history.standings.0.rank', 1));
 
         $this->travel(1)->minutes();
         $this->open($query)->assertInertia(fn ($page) => $page->where('history', null));

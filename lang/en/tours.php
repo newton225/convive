@@ -11,7 +11,7 @@ return [
     'quiz' => [
         'intro' => [
             'title' => 'The quiz game',
-            'body' => 'Multiple-choice questions projected during the event, played on guests’ phones, with a winner per question. Here is how to prepare it.',
+            'body' => 'Multiple-choice questions projected during the event, played on guests’ phones, with a podium per round and an overall ranking. Here is how to prepare it.',
         ],
         'import' => [
             'title' => 'Add the questions',
@@ -35,7 +35,7 @@ return [
         ],
         'winners' => [
             'title' => 'Winners',
-            'body' => 'Who won each question, handing out prizes, and releasing a ticket when a phone fails.',
+            'body' => 'The top three of each round and of the game, handing out prizes, and releasing a ticket when a phone fails.',
         ],
         'after' => [
             'title' => 'After the event',

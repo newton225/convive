@@ -8,7 +8,7 @@ use App\Events\Quiz\QuizStateChanged;
 use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
@@ -52,12 +52,14 @@ class QuizResetCommandTest extends TestCase
 
             $player = QuizPlayer::factory()->forTicket($ticket)->create(['quiz_id' => $this->quiz->id]);
             QuizAnswer::factory()->create(['quiz_player_id' => $player->id, 'quiz_question_id' => $question->id, 'is_correct' => true]);
-            QuizDraw::create([
-                'quiz_question_id' => $question->id,
-                'winner_player_id' => $player->id,
-                'eligible_count' => 1,
-                'drawn_by_user_id' => 1,
-                'drawn_at' => now(),
+            QuizAward::create([
+                'quiz_id' => $this->quiz->id,
+                'quiz_round_id' => $round->id,
+                'scope' => QuizAward::scopeForRound($round->id),
+                'rank' => 1,
+                'quiz_player_id' => $player->id,
+                'points' => 1,
+                'total_ms' => 1000,
             ]);
 
             $this->quiz->update([
@@ -84,7 +86,7 @@ class QuizResetCommandTest extends TestCase
         $this->tenant->asCurrent(function () use ($count) {
             $this->assertSame($count, QuizPlayer::count());
             $this->assertSame($count, QuizAnswer::count());
-            $this->assertSame($count, QuizDraw::count());
+            $this->assertSame($count, QuizAward::count());
         });
     }
 

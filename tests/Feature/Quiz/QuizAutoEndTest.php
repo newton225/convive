@@ -64,10 +64,10 @@ class QuizAutoEndTest extends TestCase
 
     public function test_un_jeu_fini_et_oublie_se_termine_apres_trente_minutes(): void
     {
-        $this->play(QuizPhase::Drawn);
+        $this->play(QuizPhase::Podium);
 
         $this->travel(29)->minutes();
-        $this->assertSame(QuizPhase::Drawn, $this->sweep());
+        $this->assertSame(QuizPhase::Podium, $this->sweep());
 
         $this->travel(2)->minutes();
         $this->assertSame(QuizPhase::Ended, $this->sweep());
@@ -80,17 +80,17 @@ class QuizAutoEndTest extends TestCase
 
     public function test_un_jeu_auquel_il_reste_des_questions_ne_se_termine_jamais_seul(): void
     {
-        $this->play(QuizPhase::Drawn, allPlayed: false);
+        $this->play(QuizPhase::Podium, allPlayed: false);
         $this->travel(5)->hours();
 
-        $this->assertSame(QuizPhase::Drawn, $this->sweep());
+        $this->assertSame(QuizPhase::Podium, $this->sweep());
     }
 
-    public function test_une_derniere_question_sans_gagnant_designe_n_est_pas_terminee_seule(): void
+    public function test_une_question_encore_sans_reponse_affichee_n_est_pas_terminee_seule(): void
     {
-        $this->play(QuizPhase::Revealed);
+        $this->play(QuizPhase::Closed);
         $this->travel(5)->hours();
 
-        $this->assertSame(QuizPhase::Revealed, $this->sweep());
+        $this->assertSame(QuizPhase::Closed, $this->sweep());
     }
 }

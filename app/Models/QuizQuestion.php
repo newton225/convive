@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -24,9 +23,10 @@ use Illuminate\Support\Str;
  * @property string $prompt
  * @property int $duration_seconds
  * @property Carbon|null $played_at
+ * @property Carbon|null $revealed_at
  * @property-read QuizRound $round
  */
-#[Fillable(['quiz_round_id', 'position', 'type', 'prompt', 'duration_seconds', 'played_at'])]
+#[Fillable(['quiz_round_id', 'position', 'type', 'prompt', 'duration_seconds', 'played_at', 'revealed_at'])]
 class QuizQuestion extends Model
 {
     /** @use HasFactory<QuizQuestionFactory> */
@@ -108,14 +108,6 @@ class QuizQuestion extends Model
     }
 
     /**
-     * @return HasOne<QuizDraw, $this>
-     */
-    public function draw(): HasOne
-    {
-        return $this->hasOne(QuizDraw::class);
-    }
-
-    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -126,6 +118,7 @@ class QuizQuestion extends Model
             'type' => QuizQuestionType::class,
             'duration_seconds' => 'integer',
             'played_at' => 'datetime',
+            'revealed_at' => 'datetime',
         ];
     }
 }

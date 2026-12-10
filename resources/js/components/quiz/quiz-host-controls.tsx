@@ -10,7 +10,6 @@ import {
     Eye,
     Square,
     Timer,
-    Shuffle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
@@ -24,14 +23,19 @@ import {
 import { useTranslation } from '@/hooks/use-translation';
 import type { QuizPhaseValue } from '@/types';
 
-export type QuizHostGesture = 'openNext' | 'close' | 'reveal' | 'draw' | 'end';
+export type QuizHostGesture =
+    | 'openNext'
+    | 'close'
+    | 'reveal'
+    | 'podium'
+    | 'ranking'
+    | 'end';
 
 type Props = {
     phase: QuizPhaseValue;
     remaining: number;
-    // Bonnes reponses affichees : aucune, le bouton continue ; une seule, il designe le gagnant ;
-    // plusieurs, il tire au sort.
-    correctCount: number | null;
+    // Ce que le serveur attend : question suivante, podium de la manche, classement general ou fin.
+    nextStep: 'question' | 'podium' | 'ranking' | 'end' | null;
     processing: boolean;
     // Secondes avant que la reponse puisse s'afficher : le bouton attend et les compte.
     revealWait: number;
@@ -56,7 +60,7 @@ type Props = {
 export function QuizHostControls({
     phase,
     remaining,
-    correctCount,
+    nextStep,
     processing,
     revealWait,
     winnersUrl,
@@ -69,7 +73,7 @@ export function QuizHostControls({
 }: Props) {
     const { t } = useTranslation();
     const [confirmEnd, setConfirmEnd] = useState(false);
-    const canOpen = (phase === 'idle' || phase === 'drawn') && remaining > 0;
+    const canOpen = nextStep === 'question';
     const leave = (url: string) => (event: { preventDefault: () => void }) => {
         if (onLeave) {
             event.preventDefault();
@@ -94,9 +98,6 @@ export function QuizHostControls({
                         : t('quiz.host.next')}
                 </Button>
             ) : null}
-            {phase === 'drawn' && remaining === 0 ? (
-                <span className="px-2 text-sm">{t('quiz.host.none_left')}</span>
-            ) : null}
             {phase === 'open' ? (
                 <Button
                     disabled={processing}
@@ -120,22 +121,14 @@ export function QuizHostControls({
                         : t('quiz.host.reveal')}
                 </Button>
             ) : null}
-            {phase === 'revealed' ? (
+            {nextStep === 'podium' || nextStep === 'ranking' ? (
                 <Button
                     disabled={processing}
-                    onClick={() => onGesture('draw')}
-                    data-test="quiz-draw"
+                    onClick={() => onGesture(nextStep)}
+                    data-test={`quiz-${nextStep}`}
                 >
-                    {correctCount === 0 ? (
-                        <SkipForward aria-hidden="true" />
-                    ) : (
-                        <Shuffle aria-hidden="true" />
-                    )}
-                    {correctCount === 0
-                        ? t('quiz.host.continue')
-                        : correctCount === 1
-                          ? t('quiz.host.designate')
-                          : t('quiz.host.draw')}
+                    <Trophy aria-hidden="true" />
+                    {t(`quiz.host.${nextStep}`)}
                 </Button>
             ) : null}
 
@@ -192,7 +185,7 @@ export function QuizHostControls({
                     <EyeOff aria-hidden="true" />
                     {t('quiz.host.hide_controls')}
                 </Button>
-                {phase === 'ended' ? null : remaining === 0 ? (
+                {phase === 'ended' ? null : nextStep === 'end' ? (
                     <Button
                         size="lg"
                         className="animate-pulse bg-white font-semibold text-black hover:bg-white/90 motion-reduce:animate-none"

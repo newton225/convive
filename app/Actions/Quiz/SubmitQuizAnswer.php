@@ -57,6 +57,7 @@ class SubmitQuizAnswer
                 'selected_option_ids' => $selected,
                 'is_correct' => $question->isCorrectSelection($selected),
                 'received_at' => now(),
+                'response_ms' => max(0, now()->getTimestampMs() - (int) $quiz->question_opened_ms),
             ]);
         } catch (UniqueConstraintViolationException) {
             // Double envoi au meme instant : la contrainte unique garde la premiere reponse.

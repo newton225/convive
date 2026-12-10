@@ -28,13 +28,17 @@ let awa: Guest;
 let koffi: Guest;
 const contexts: BrowserContext[] = [];
 
-// La premiere serie : dix questions (sept a choix unique, une multiple, deux vrai ou faux).
+// La premiere serie (dix questions : sept a choix unique, une multiple, deux vrai ou faux) et un bonus.
 const seriesOne = fs
     .readFileSync(
         path.join(root, 'tests', 'Fixtures', 'quiz', 'series.txt'),
         'utf8',
     )
-    .split('Les profondeurs des Écritures')[0];
+    .split('Les profondeurs des Écritures')[0]
+    // Une seconde manche d'une question, pour le podium puis le classement general.
+    .concat(
+        '\nManche bonus\n\n1. Combien font deux et deux ?\n   A. Trois\n   B. Quatre*\n',
+    );
 
 async function phone(
     browser: Browser,
@@ -84,7 +88,7 @@ async function closeAndReveal(): Promise<void> {
     await expect(host.getByTestId('quiz-reveal')).toBeEnabled();
     await host.getByTestId('quiz-reveal').click();
     // Le serveur de test traite une requete a la fois : avec plusieurs telephones, la reponse tarde.
-    await expect(host.getByTestId('quiz-draw')).toBeVisible({
+    await expect(host.getByTestId('quiz-reveal')).toHaveCount(0, {
         timeout: 20_000,
     });
 }
@@ -109,10 +113,10 @@ test("l'organisateur importe la premiere serie par collage", async () => {
     await owner.getByTestId('quiz-import-text').fill(seriesOne);
     await owner.getByTestId('quiz-import-preview-submit').click();
 
-    await expect(owner.getByTestId('quiz-import-row')).toHaveCount(10);
+    await expect(owner.getByTestId('quiz-import-row')).toHaveCount(11);
     await owner.getByTestId('quiz-import-confirm').click();
 
-    await expect(owner.getByText('10 questions ajoutées.')).toBeVisible();
+    await expect(owner.getByText('11 questions ajoutées.')).toBeVisible();
 
     // Les manches se reduisent et se redeploient.
     await expect(owner.getByTestId('quiz-question').first()).toBeVisible();
@@ -284,7 +288,7 @@ test("l'ecran d'animation : mode jeu, QR agrandi, raccourcis et garde-fous", asy
     await host.locator('body').click({ position: { x: 5, y: 5 } });
     await host.keyboard.press('Space');
     await expect(host.getByTestId('quiz-start-confirm')).toBeVisible();
-    await expect(host.getByRole('dialog')).toContainText('10 questions');
+    await expect(host.getByRole('dialog')).toContainText('11 questions');
     await host.getByRole('button', { name: 'Annuler' }).click();
     await expect(host.getByTestId('quiz-host-waiting')).toBeVisible();
 
@@ -292,12 +296,12 @@ test("l'ecran d'animation : mode jeu, QR agrandi, raccourcis et garde-fous", asy
     await expect(host.getByTestId('quiz-end')).toHaveCount(0);
     await host.getByTestId('quiz-more').click();
     await host.getByTestId('quiz-end').click();
-    await expect(host.getByRole('dialog')).toContainText('10');
+    await expect(host.getByRole('dialog')).toContainText('11');
     await host.getByRole('button', { name: 'Annuler' }).click();
     await expect(host.getByTestId('quiz-host-waiting')).toBeVisible();
 });
 
-test('question 1, une seule bonne reponse : le gagnant est designe sans tirage', async () => {
+test('question 1 : un point pour la bonne reponse, aucun gagnant annonce entre deux questions', async () => {
     await host.getByTestId('quiz-open-next').click();
     await host.getByTestId('quiz-start-confirm').click();
     await expect(host.getByTestId('quiz-host-prompt')).toContainText(
@@ -335,47 +339,28 @@ test('question 1, une seule bonne reponse : le gagnant est designe sans tirage',
         'true',
     );
 
-    await expect(host.getByTestId('quiz-draw')).toContainText(
-        'Afficher le gagnant',
-    );
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(awa.name);
-    await expect(host.getByTestId('quiz-drawing')).toHaveCount(0);
-    await expect(awa.page.getByTestId('quiz-won')).toBeVisible();
-    await expect(koffi.page.getByTestId('quiz-wrong')).toBeVisible();
+    await expect(awa.page.getByTestId('quiz-correct')).toContainText('1 point');
+    await expect(host.getByTestId('quiz-podium-board')).toHaveCount(0);
+    await expect(host.getByTestId('quiz-open-next')).toBeVisible();
 });
 
-test('question 2, deux bonnes reponses : le tirage au sort designe un des deux', async () => {
+test('question 2 et 3 : les totaux montent, personne ne trouve la troisieme', async () => {
     await openQuestion('Judas');
     await answer(awa, ['B']);
     await answer(koffi, ['B']);
     await closeAndReveal();
+    await expect(awa.page.getByTestId('quiz-correct')).toContainText(
+        '2 points',
+    );
+    await expect(koffi.page.getByTestId('quiz-correct')).toContainText(
+        '1 point',
+    );
 
-    await expect(host.getByTestId('quiz-draw')).toContainText('Tirer au sort');
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toBeVisible({
-        timeout: 10_000,
-    });
-
-    const winnerName = await host.getByTestId('quiz-winner').innerText();
-    const [winner, other] = winnerName.includes(awa.name)
-        ? [awa, koffi]
-        : [koffi, awa];
-    await expect(winner.page.getByTestId('quiz-won')).toBeVisible();
-    await expect(other.page.getByTestId('quiz-correct')).toBeVisible();
-});
-
-test('question 3, personne ne trouve : Continuer, sans tirage ni gagnant', async () => {
     await openQuestion('sagesse');
     await answer(awa, ['A']);
     await answer(koffi, ['C']);
     await closeAndReveal();
-
-    await expect(host.getByTestId('quiz-draw')).toContainText('Continuer');
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-no-winner')).toBeVisible();
-    await expect(host.getByTestId('quiz-drawing')).toHaveCount(0);
-    await expect(awa.page.getByTestId('quiz-wrong')).toBeVisible();
+    await expect(awa.page.getByTestId('quiz-wrong')).toContainText('2 points');
 });
 
 test('question 4, ecran et telephone recharges reprennent la question ; sans reponse, le telephone le dit', async () => {
@@ -396,8 +381,6 @@ test('question 4, ecran et telephone recharges reprennent la question ; sans rep
 
     await closeAndReveal();
     await expect(koffi.page.getByTestId('quiz-not-answered')).toBeVisible();
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(awa.name);
 });
 
 test('choix multiple : tout ou rien', async () => {
@@ -406,8 +389,6 @@ test('choix multiple : tout ou rien', async () => {
     for (const text of ['Belschatsar', 'Jean-Baptiste']) {
         await openQuestion(text);
         await closeAndReveal();
-        await host.getByTestId('quiz-draw').click();
-        await expect(host.getByTestId('quiz-no-winner')).toBeVisible();
     }
 
     await openQuestion('fruit de');
@@ -419,8 +400,6 @@ test('choix multiple : tout ou rien', async () => {
 
     await expect(awa.page.getByTestId('quiz-correct')).toBeVisible();
     await expect(koffi.page.getByTestId('quiz-wrong')).toBeVisible();
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(awa.name);
 });
 
 test('vrai ou faux', async () => {
@@ -431,8 +410,6 @@ test('vrai ou faux', async () => {
 
     await expect(koffi.page.getByTestId('quiz-correct')).toBeVisible();
     await expect(awa.page.getByTestId('quiz-wrong')).toBeVisible();
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(koffi.name);
 });
 
 test('comportements dans la salle : retardataire, onglet ferme, changement d avis, double toucher, temps ecoule', async ({
@@ -507,8 +484,6 @@ test('comportements dans la salle : retardataire, onglet ferme, changement d avi
     await closeAndReveal();
     await expect(koffi.page.getByTestId('quiz-not-answered')).toBeVisible();
     await expect(mariam.page.getByTestId('quiz-wrong')).toBeVisible();
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(awa.name);
 
     // Le QR en grand reste disponible entre deux questions.
     await host.getByTestId('quiz-enlarge-qr').click();
@@ -517,8 +492,8 @@ test('comportements dans la salle : retardataire, onglet ferme, changement d avi
     await expect(host.getByTestId('quiz-qr-dialog')).toHaveCount(0);
 });
 
-test('derniere question : choisir sans valider jusqu a la fin du temps n envoie rien', async () => {
-    test.setTimeout(120_000);
+test('fin de manche : choisir sans valider n envoie rien, puis le podium, le bonus et le classement general', async () => {
+    test.setTimeout(240_000);
 
     await openQuestion('ombre');
     await answer(awa, ['D']);
@@ -531,13 +506,25 @@ test('derniere question : choisir sans valider jusqu a la fin du temps n envoie 
 
     await expect(host.getByTestId('quiz-reveal')).toBeEnabled();
     await host.getByTestId('quiz-reveal').click();
-    await expect(koffi.page.getByTestId('quiz-not-answered')).toBeVisible({
-        timeout: 20_000,
-    });
-    await host.getByTestId('quiz-draw').click();
-    await expect(host.getByTestId('quiz-winner')).toContainText(awa.name, {
-        timeout: 20_000,
-    });
+    await expect(koffi.page.getByTestId('quiz-not-answered')).toBeVisible();
+
+    // La manche est finie : son podium, avec le premier en tete.
+    await host.getByTestId('quiz-podium').click();
+    const places = host.getByTestId('quiz-podium-board').getByRole('listitem');
+    await expect(places.first()).toContainText(awa.name);
+    await expect(places.nth(1)).toContainText(koffi.name);
+    await expect(awa.page.getByTestId('quiz-won')).toBeVisible();
+
+    await openQuestion('deux et deux');
+    await answer(awa, ['B']);
+    await answer(koffi, ['B']);
+    await closeAndReveal();
+    await host.getByTestId('quiz-podium').click();
+    await host.getByTestId('quiz-ranking').click();
+    await expect(host.getByText('Classement général')).toBeVisible();
+    await expect(
+        host.getByTestId('quiz-podium-board').getByRole('listitem').first(),
+    ).toContainText(awa.name);
 });
 
 test("un telephone en panne : l'equipe libere le billet, qui rejoint depuis un autre", async ({
@@ -594,7 +581,7 @@ test('terminer le jeu : ecran, telephones, billets et mode jeu le prennent en co
     await expect(awa.page.getByTestId('ticket-play-quiz')).toHaveCount(0);
     await awa.page.getByTestId('ticket-quiz-results').click();
     await expect(awa.page.getByTestId('quiz-history')).toContainText(
-        'Vous avez gagné',
+        'vous êtes sur le podium',
     );
     await koffi.page.goto(quizTickets.koffi.dossierUrl);
     await expect(koffi.page.getByTestId('ticket-play-quiz')).toHaveCount(0);
@@ -607,13 +594,13 @@ test('terminer le jeu : ecran, telephones, billets et mode jeu le prennent en co
     await expect(owner.getByTestId('quiz-mode-empty')).toBeVisible();
 });
 
-test("la liste des gagnants nomme l'invite, le lot se remet", async () => {
+test('la liste des gagnants montre les podiums, le lot se remet', async () => {
     await owner.goto(quizPath('/winners'));
-    // Dix questions jouees, dix designations.
-    await expect(owner.getByTestId('quiz-draw-row')).toHaveCount(10);
+    // Deux places par manche (la manche et le bonus), puis deux au classement general.
+    await expect(owner.getByTestId('quiz-award-row')).toHaveCount(6);
 
     const row = owner
-        .getByTestId('quiz-draw-row')
+        .getByTestId('quiz-award-row')
         .filter({ hasText: awa.name })
         .first();
     await row.getByTestId('quiz-hand-out').click();

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\QuizPhase;
+use App\Support\Quiz\QuizRanking;
 use Carbon\CarbonInterface;
 use Database\Factories\QuizFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,13 +30,14 @@ use Illuminate\Support\Collection;
  * @property QuizPhase $phase
  * @property int|null $current_question_id
  * @property Carbon|null $opened_at
+ * @property int|null $question_opened_ms
  * @property Carbon|null $closes_at
  * @property Carbon|null $started_at
  * @property Carbon|null $ended_at
  * @property-read Event $event
  * @property-read QuizQuestion|null $currentQuestion
  */
-#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'rehearsal_source', 'requires_arrival', 'shuffle_questions', 'phase', 'current_question_id', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
+#[Fillable(['event_id', 'is_rehearsal', 'rehearsal_code', 'rehearsal_source', 'requires_arrival', 'shuffle_questions', 'phase', 'current_question_id', 'question_opened_ms', 'opened_at', 'closes_at', 'started_at', 'ended_at'])]
 class Quiz extends Model
 {
     /** @use HasFactory<QuizFactory> */
@@ -204,6 +206,34 @@ class Quiz extends Model
             ->map(fn (QuizQuestion $question) => QuizQuestion::promptKey($question->prompt))
             ->values()
             ->all();
+    }
+
+    /**
+     * What the host does next : « question », « podium » (la manche est finie), « ranking » (le classement
+     * general), « end », ou rien pendant qu'une question attend sa reponse.
+     */
+    public function nextStep(): ?string
+    {
+        $left = $this->questions()->whereNull('played_at')->exists();
+
+        return match ($this->phase) {
+            QuizPhase::Idle => $left ? 'question' : null,
+            QuizPhase::Revealed => $this->questions()
+                ->where('quiz_questions.quiz_round_id', $this->currentQuestion?->quiz_round_id)
+                ->whereNull('played_at')
+                ->exists() ? 'question' : 'podium',
+            QuizPhase::Podium => $left ? 'question' : (QuizRanking::playedRounds($this)->count() > 1 ? 'ranking' : 'end'),
+            QuizPhase::Ranking => 'end',
+            default => null,
+        };
+    }
+
+    /**
+     * @return HasMany<QuizAward, $this>
+     */
+    public function awards(): HasMany
+    {
+        return $this->hasMany(QuizAward::class);
     }
 
     /**

@@ -65,7 +65,8 @@ class QuizShuffleTest extends TestCase
             foreach (range(1, 8) as $turn) {
                 $prompts[] = app(HostQuiz::class)->openNext($this->quiz, $this->owner)->prompt;
                 $positions[] = QuizStatePresenter::forScreen($this->quiz)['question']['position'];
-                $this->quiz->update(['phase' => 'drawn']);
+                // Hors du deroulement normal : seul l'ordre des questions est teste ici.
+                $this->quiz->update(['phase' => 'idle']);
                 $this->travel(30)->seconds();
             }
 

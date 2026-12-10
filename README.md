@@ -550,9 +550,9 @@ adresse IP. Conservation 24 mois, comme le journal des organisations.
 
 **Jeu de questions** (le jour J, décision du 2026-12-06) : QCM projeté pendant l'événement, joué sur
 les téléphones des invités dont le billet est passé à l'entrée (exigence que l'organisation peut
-lever). Chaque personne du billet joue séparément. Un gagnant tiré au sort par question parmi les
-bonnes réponses, sans limite du nombre de gains par invité ; personne de juste, pas de gagnant ni de
-report. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
+lever). Chaque personne du billet joue séparément. Un point par bonne réponse ; à égalité, le plus rapide sur ses réponses justes (décision du
+2026-12-10). Les trois premiers de chaque manche sont affichés à la fin de la manche, puis ceux du jeu
+entier ; une même personne peut figurer sur plusieurs podiums. Choix multiple : tout ou rien. Préparation par saisie ou import (texte collé, fichier Excel),
 animation par l'Hôtesse depuis l'écran projeté, liste des gagnants avec remise du lot. Lancement
 depuis un mode jeu sans menu, qui n'affiche que les jeux prêts, pour projeter sans montrer les
 données de l'espace. Avant le jour J, une partie d'essai (décisions du 2026-12-07 et du

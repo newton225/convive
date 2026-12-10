@@ -7,7 +7,7 @@ describe('needsStartConfirmation', () => {
     });
 
     it('ne ralentit ni les questions suivantes ni la partie d essai', () => {
-        expect(needsStartConfirmation('openNext', 'drawn', false)).toBe(false);
+        expect(needsStartConfirmation('openNext', 'podium', false)).toBe(false);
         expect(needsStartConfirmation('openNext', 'idle', true)).toBe(false);
         expect(needsStartConfirmation('reveal', 'closed', false)).toBe(false);
     });

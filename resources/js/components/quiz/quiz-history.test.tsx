@@ -10,8 +10,9 @@ vi.mock('@/hooks/use-translation', () => ({
     }),
 }));
 
-const history = (wins: number[]): History => ({
-    wins,
+const history = (rank: number | null): History => ({
+    standings: [{ roundName: 'Manche', rank, points: rank === null ? 0 : 2 }],
+    podiums: [],
     questions: [
         {
             question: {
@@ -33,29 +34,28 @@ const history = (wins: number[]): History => ({
             correctOptionIds: [11],
             answered: true,
             correct: false,
-            won: false,
         },
     ],
 });
 
 describe('QuizHistory', () => {
-    it('annonce les gains et quoi faire', () => {
-        render(<QuizHistory history={history([3, 5])} rehearsal={false} />);
+    it('annonce le podium et quoi faire', () => {
+        render(<QuizHistory history={history(2)} rehearsal={false} />);
 
-        expect(screen.getByText('quiz.guest.history.won')).toBeTruthy();
+        expect(screen.getByText('quiz.guest.podium_won')).toBeTruthy();
         expect(screen.getByText('quiz.guest.won_body')).toBeTruthy();
     });
 
     it('rappelle chaque question avec la bonne reponse', () => {
-        render(<QuizHistory history={history([])} rehearsal={false} />);
+        render(<QuizHistory history={history(null)} rehearsal={false} />);
 
-        expect(screen.getByText('quiz.guest.history.no_win')).toBeTruthy();
+        expect(screen.getByText('quiz.guest.unranked')).toBeTruthy();
         expect(screen.getByText('Qui a oint David ?')).toBeTruthy();
         expect(screen.getByText('quiz.guest.correct_option')).toBeTruthy();
     });
 
     it('rappelle la bonne reponse sous une reponse fausse', () => {
-        render(<QuizHistory history={history([])} rehearsal={false} />);
+        render(<QuizHistory history={history(null)} rehearsal={false} />);
 
         expect(
             document.querySelector('[data-test="quiz-history-answer"]')

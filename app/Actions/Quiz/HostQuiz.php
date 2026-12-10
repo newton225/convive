@@ -8,17 +8,19 @@ use App\Enums\QuizPhase;
 use App\Events\Quiz\QuizPlayerCountChanged;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Quiz;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Support\Quiz\QuizRanking;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Les gestes de l'animateur (spec, « Machine a etats ») : lancer la question suivante, la clore,
- * afficher la reponse, terminer. Un geste hors de sa phase est refuse ; chaque geste est
+ * afficher la reponse, afficher le podium d'une manche puis le classement general, terminer. Un geste hors
+ * de sa phase est refuse ; chaque geste est
  * journalise et diffuse aux telephones et a l'ecran projete.
  */
 class HostQuiz
@@ -31,6 +33,11 @@ class HostQuiz
         return $this->locked($quiz, function () use ($quiz, $actor) {
             $this->ensureEventRunning($quiz);
             $this->ensurePhase($quiz, $quiz->phase->canOpenNext());
+
+            // Une manche finie passe par son podium avant la suivante.
+            if ($quiz->nextStep() === 'podium') {
+                throw ValidationException::withMessages(['quiz' => __('quiz.host.errors.podium_first')]);
+            }
 
             $question = $quiz->nextQuestion();
 
@@ -47,6 +54,8 @@ class HostQuiz
                     'phase' => QuizPhase::Open,
                     'current_question_id' => $question->id,
                     'opened_at' => $now,
+                    // A la milliseconde, pour departager les ex aequo.
+                    'question_opened_ms' => now()->getTimestampMs(),
                     'closes_at' => $now->copy()->addSeconds($question->duration_seconds),
                     'started_at' => $quiz->started_at ?? $now,
                 ]);
@@ -89,9 +98,48 @@ class HostQuiz
                 throw ValidationException::withMessages(['quiz' => __('quiz.host.errors.reveal_early')]);
             }
 
-            $quiz->update(['phase' => QuizPhase::Revealed]);
+            DB::transaction(function () use ($quiz) {
+                $quiz->currentQuestion?->update(['revealed_at' => now()]);
+                $quiz->update(['phase' => QuizPhase::Revealed]);
+            });
 
             $this->record($quiz, $actor, AuditLogType::QuizAnswerRevealed, ['question_id' => $quiz->current_question_id]);
+        });
+    }
+
+    /**
+     * Show the three best of the round just finished, and freeze them.
+     */
+    public function showPodium(Quiz $quiz, User $actor): void
+    {
+        $this->locked($quiz, function () use ($quiz, $actor) {
+            $this->ensurePhase($quiz, $quiz->phase === QuizPhase::Revealed && $quiz->nextStep() === 'podium');
+
+            $roundId = (int) $quiz->currentQuestion?->quiz_round_id;
+
+            DB::transaction(function () use ($quiz, $roundId) {
+                QuizRanking::award($quiz, $roundId);
+                $quiz->update(['phase' => QuizPhase::Podium]);
+            });
+
+            $this->record($quiz, $actor, AuditLogType::QuizPodiumShown, ['round_id' => $roundId]);
+        });
+    }
+
+    /**
+     * Show the three best of the whole game, once every round has had its podium.
+     */
+    public function showRanking(Quiz $quiz, User $actor): void
+    {
+        $this->locked($quiz, function () use ($quiz, $actor) {
+            $this->ensurePhase($quiz, $quiz->phase === QuizPhase::Podium && $quiz->nextStep() === 'ranking');
+
+            DB::transaction(function () use ($quiz) {
+                QuizRanking::award($quiz, null);
+                $quiz->update(['phase' => QuizPhase::Ranking]);
+            });
+
+            $this->record($quiz, $actor, AuditLogType::QuizPodiumShown, ['general' => true]);
         });
     }
 
@@ -103,7 +151,10 @@ class HostQuiz
         $this->locked($quiz, function () use ($quiz, $actor) {
             $this->ensurePhase($quiz, $quiz->phase !== QuizPhase::Ended);
 
-            $quiz->update(['phase' => QuizPhase::Ended, 'ended_at' => now()]);
+            DB::transaction(function () use ($quiz) {
+                QuizRanking::awardAll($quiz);
+                $quiz->update(['phase' => QuizPhase::Ended, 'ended_at' => now()]);
+            });
 
             $this->record($quiz, $actor, AuditLogType::QuizEnded, []);
         });
@@ -126,21 +177,21 @@ class HostQuiz
     }
 
     /**
-     * Record that the winner received the prize, after the team checked the ticket. Un second
+     * Record that a podium place received its prize, after the team checked the ticket. Un second
      * geste ne change rien : la premiere remise fait foi.
      */
-    public function markHandedOut(QuizDraw $draw, User $actor): void
+    public function markHandedOut(QuizAward $award, User $actor): void
     {
-        if ($draw->winner_player_id === null || $draw->handed_out_at !== null) {
+        if ($award->quiz_player_id === null || $award->handed_out_at !== null) {
             return;
         }
 
-        $draw->update(['handed_out_at' => now(), 'handed_out_by_user_id' => $actor->id]);
+        $award->update(['handed_out_at' => now(), 'handed_out_by_user_id' => $actor->id]);
 
         activity()
-            ->performedOn($draw->question->round->quiz->event)
+            ->performedOn($award->quiz->event)
             ->causedBy($actor)
-            ->withProperties(['attributes' => ['question_id' => $draw->quiz_question_id, 'winner_player_id' => $draw->winner_player_id]])
+            ->withProperties(['attributes' => ['scope' => $award->scope, 'rank' => $award->rank, 'winner_player_id' => $award->quiz_player_id]])
             ->log(AuditLogType::QuizPrizeHandedOut->value);
     }
 

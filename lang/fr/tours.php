@@ -11,7 +11,7 @@ return [
     'quiz' => [
         'intro' => [
             'title' => 'Le jeu de questions',
-            'body' => 'Un QCM projeté pendant l’événement, joué sur les téléphones des invités, avec un gagnant par question. Voici comment le préparer.',
+            'body' => 'Un QCM projeté pendant l’événement, joué sur les téléphones des invités, avec un podium par manche et un classement général. Voici comment le préparer.',
         ],
         'import' => [
             'title' => 'Ajouter les questions',
@@ -35,7 +35,7 @@ return [
         ],
         'winners' => [
             'title' => 'Les gagnants',
-            'body' => 'Qui a gagné chaque question, la remise des lots, et la libération d’un billet quand un téléphone tombe en panne.',
+            'body' => 'Les trois premiers de chaque manche et du jeu, la remise des lots, et la libération d’un billet quand un téléphone tombe en panne.',
         ],
         'after' => [
             'title' => 'Après la soirée',

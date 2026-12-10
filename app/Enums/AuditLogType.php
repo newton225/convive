@@ -47,6 +47,7 @@ enum AuditLogType: string
     case QuizQuestionClosed = 'quiz.question_closed';
     case QuizAnswerRevealed = 'quiz.answer_revealed';
     case QuizWinnerDrawn = 'quiz.winner_drawn';
+    case QuizPodiumShown = 'quiz.podium_shown';
     case QuizEnded = 'quiz.ended';
     case QuizPrizeHandedOut = 'quiz.prize_handed_out';
     case QuizPlayerReleased = 'quiz.player_released';

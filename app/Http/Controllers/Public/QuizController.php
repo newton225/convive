@@ -15,7 +15,6 @@ use App\Http\Requests\Quiz\SubmitQuizAnswerRequest;
 use App\Models\Event;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
-use App\Models\QuizDraw;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\Tenant;
@@ -234,7 +233,7 @@ class QuizController extends Controller
      * The player's results once the game is over : the phone that played, or whoever holds the signed
      * link of the ticket, le cookie du telephone ne durant qu'une journee.
      *
-     * @return array{wins: array<int, int>, questions: array<int, array<string, mixed>>}|null
+     * @return array<string, mixed>|null
      */
     private function history(Request $request, Event $event, Quiz $quiz, ?QuizPlayer $player): ?array
     {
@@ -253,24 +252,24 @@ class QuizController extends Controller
     }
 
     /**
-     * What this player gets from the current question : known from the reveal, the draw from the draw.
+     * What this player gets from the current question and the round : known from the reveal on. Au podium,
+     * sa place dans la manche ; au classement general, sa place dans le jeu.
      *
-     * @return array{questionId: int, answered: bool, correct: bool|null, won: bool}|null
+     * @return array{questionId: int, answered: bool, correct: bool|null, rank: int|null, points: int}|null
      */
     private function result(Quiz $quiz, QuizPlayer $player): ?array
     {
-        if ($quiz->current_question_id === null || ! in_array($quiz->phase, [QuizPhase::Revealed, QuizPhase::Drawn], true)) {
+        if ($quiz->current_question_id === null || ! $quiz->phase->showsAnswer()) {
             return null;
         }
 
         $answer = QuizAnswer::where('quiz_player_id', $player->id)->where('quiz_question_id', $quiz->current_question_id)->first();
-        $draw = $quiz->phase === QuizPhase::Drawn ? QuizDraw::where('quiz_question_id', $quiz->current_question_id)->first() : null;
+        $roundId = $quiz->phase === QuizPhase::Ranking ? null : $quiz->currentQuestion?->quiz_round_id;
 
         return [
             'questionId' => $quiz->current_question_id,
             'answered' => $answer !== null,
             'correct' => $answer?->is_correct,
-            'won' => $draw !== null && $draw->winner_player_id === $player->id,
-        ];
+        ] + QuizPlayerHistory::place($quiz, $player, $roundId);
     }
 }

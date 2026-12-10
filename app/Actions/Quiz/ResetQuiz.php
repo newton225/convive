@@ -7,7 +7,7 @@ use App\Enums\QuizPhase;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Support\Quiz\QuizAudit;
@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Efface tout ce qui a ete joue (joueurs, reponses, tirages, lots remis) et rend les questions non
+ * Efface tout ce qui a ete joue (joueurs, reponses, podiums, lots remis) et rend les questions non
  * jouees. Les manches, les questions, leurs durees et le journal d'audit restent. Sous le meme verrou que
  * les gestes de l'animateur.
  */
 class ResetQuiz
 {
     /**
-     * @return array{players: int, answers: int, draws: int}
+     * @return array{players: int, answers: int, awards: int}
      */
     public function counts(Quiz $quiz): array
     {
@@ -31,7 +31,7 @@ class ResetQuiz
         return [
             'players' => $quiz->players()->count(),
             'answers' => QuizAnswer::whereIn('quiz_question_id', $questionIds)->count(),
-            'draws' => QuizDraw::whereIn('quiz_question_id', $questionIds)->count(),
+            'awards' => QuizAward::where('quiz_id', $quiz->id)->count(),
         ];
     }
 
@@ -43,15 +43,18 @@ class ResetQuiz
             DB::transaction(function () use ($quiz) {
                 $questionIds = $quiz->orderedQuestions()->pluck('id')->all();
 
-                QuizDraw::whereIn('quiz_question_id', $questionIds)->delete();
+                QuizAward::where('quiz_id', $quiz->id)->delete();
+                // La table de l'ancien tirage, encore presente : rien ne doit y rester.
+                DB::table('quiz_draws')->whereIn('quiz_question_id', $questionIds)->delete();
                 QuizAnswer::whereIn('quiz_question_id', $questionIds)->delete();
                 QuizPlayer::where('quiz_id', $quiz->id)->delete();
-                QuizQuestion::whereKey($questionIds)->update(['played_at' => null]);
+                QuizQuestion::whereKey($questionIds)->update(['played_at' => null, 'revealed_at' => null]);
 
                 $quiz->update([
                     'phase' => QuizPhase::Idle,
                     'current_question_id' => null,
                     'opened_at' => null,
+                    'question_opened_ms' => null,
                     'closes_at' => null,
                     'started_at' => null,
                     'ended_at' => null,

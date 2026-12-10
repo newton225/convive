@@ -8,24 +8,25 @@ use App\Models\QuizAnswer;
 use App\Models\QuizOption;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
+use App\Models\QuizRound;
 
 /**
- * « Mes resultats » d'un joueur, une fois le jeu termine (decision du 2026-12-08). Seules les questions
- * dont le gagnant a ete designe y figurent : leur reponse a forcement ete affichee. Une question close
- * sans que la reponse ait ete montree reste secrete.
+ * « Mes resultats » d'un joueur, une fois le jeu termine (decisions du 2026-12-08 et du 2026-12-10) : sa
+ * place a chaque manche et au general, les podiums, puis ses reponses. Seules les questions dont la
+ * reponse a ete affichee y figurent.
  */
 final class QuizPlayerHistory
 {
     /**
-     * @return array{wins: array<int, int>, questions: array<int, array<string, mixed>>}
+     * @return array{standings: array<int, array{roundName: string|null, rank: int|null, points: int}>, podiums: array<int, array<string, mixed>>, questions: array<int, array<string, mixed>>}
      */
     public static function for(Quiz $quiz, QuizPlayer $player): array
     {
         $ordered = $quiz->askedOrder();
         $answers = QuizAnswer::where('quiz_player_id', $player->id)->get()->keyBy('quiz_question_id');
-        $details = QuizQuestion::with(['options', 'round', 'draw'])
+        $details = QuizQuestion::with(['options', 'round'])
             ->whereKey($ordered->pluck('id')->all())
-            ->whereHas('draw')
+            ->whereNotNull('revealed_at')
             ->get()
             ->keyBy('id');
 
@@ -61,16 +62,35 @@ final class QuizPlayerHistory
                 'correctOptionIds' => $question->correctOptionIds(),
                 'answered' => $answer !== null,
                 'correct' => $answer?->is_correct,
-                'won' => $question->draw?->winner_player_id === $player->id,
             ];
         }
 
+        $rounds = QuizRanking::playedRounds($quiz);
+        $standings = $rounds->map(fn (QuizRound $round) => ['roundName' => $round->name] + self::place($quiz, $player, $round->id))->all();
+
+        if ($rounds->count() > 1) {
+            $standings[] = ['roundName' => null] + self::place($quiz, $player, null);
+        }
+
         return [
-            'wins' => array_values(array_map(
-                fn (array $entry) => $entry['question']['position'],
-                array_filter($questions, fn (array $entry) => $entry['won']),
-            )),
+            'standings' => $standings,
+            'podiums' => QuizPodiums::visible($quiz),
             'questions' => $questions,
         ];
+    }
+
+    /**
+     * Get the player's rank and points in a round, or in the whole game.
+     *
+     * @return array{rank: int|null, points: int}
+     */
+    public static function place(Quiz $quiz, QuizPlayer $player, ?int $roundId): array
+    {
+        $standings = QuizRanking::standings($quiz, $roundId);
+        $index = $standings->search(fn (array $standing) => $standing['playerId'] === $player->id);
+
+        return $index === false
+            ? ['rank' => null, 'points' => 0]
+            : ['rank' => $index + 1, 'points' => $standings[$index]['points']];
     }
 }

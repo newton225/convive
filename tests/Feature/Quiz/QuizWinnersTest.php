@@ -7,7 +7,7 @@ use App\Enums\TenantPermission;
 use App\Events\Quiz\QuizStateChanged;
 use App\Models\Event;
 use App\Models\Quiz;
-use App\Models\QuizDraw;
+use App\Models\QuizAward;
 use App\Models\QuizPlayer;
 use App\Models\QuizQuestion;
 use App\Models\QuizRound;
@@ -37,7 +37,7 @@ class QuizWinnersTest extends TestCase
 
     private QuizPlayer $player;
 
-    private QuizDraw $draw;
+    private QuizAward $award;
 
     protected function setUp(): void
     {
@@ -50,34 +50,36 @@ class QuizWinnersTest extends TestCase
         $this->quiz = $this->quizFor($this->tenant, $this->event);
         $ticket = $this->quizTicket($this->tenant, $this->event, name: 'Kouame Aya');
 
-        [$this->player, $this->draw] = $this->tenant->asCurrent(function () use ($ticket) {
+        [$this->player, $this->award] = $this->tenant->asCurrent(function () use ($ticket) {
             $question = QuizQuestion::factory()->single()->played()->create([
                 'quiz_round_id' => QuizRound::factory()->create(['quiz_id' => $this->quiz->id])->id,
                 'prompt' => 'Quel prophete a confronte David ?',
             ]);
             $player = QuizPlayer::factory()->forTicket($ticket)->create(['quiz_id' => $this->quiz->id]);
 
-            return [$player, QuizDraw::factory()->create([
-                'quiz_question_id' => $question->id,
-                'winner_player_id' => $player->id,
-                'eligible_count' => 4,
-                'drawn_by_user_id' => $this->owner->id,
+            return [$player, QuizAward::create([
+                'quiz_id' => $this->quiz->id,
+                'quiz_round_id' => $question->quiz_round_id,
+                'scope' => QuizAward::scopeForRound($question->quiz_round_id),
+                'rank' => 1,
+                'quiz_player_id' => $player->id,
+                'points' => 4,
+                'total_ms' => 9000,
             ])];
         });
     }
 
-    public function test_la_liste_montre_chaque_tirage_avec_le_gagnant(): void
+    public function test_la_liste_montre_chaque_place_de_podium_avec_son_gagnant(): void
     {
         $this->actingAs($this->owner)
             ->get(route('tenants.events.quiz.winners', [$this->tenant, $this->event]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('events/quiz-winners')
-                ->where('draws.0.prompt', 'Quel prophete a confronte David ?')
-                ->where('draws.0.questionPosition', 1)
-                ->where('draws.0.winner.name', 'Kouame Aya')
-                ->where('draws.0.eligibleCount', 4)
-                ->where('draws.0.handedOutAt', null)
+                ->where('awards.0.rank', 1)
+                ->where('awards.0.points', 4)
+                ->where('awards.0.winner.name', 'Kouame Aya')
+                ->where('awards.0.handedOutAt', null)
                 ->where('meta.total', 1));
     }
 
@@ -90,19 +92,19 @@ class QuizWinnersTest extends TestCase
                 ->where('filters.tab', 'players')
                 ->where('players.0.name', 'Kouame Aya')
                 ->where('players.0.bound', true)
-                ->where('draws', null));
+                ->where('awards', null));
     }
 
     public function test_marquer_un_lot_remis_se_journalise(): void
     {
         $this->actingAs($this->owner)
-            ->post(route('tenants.events.quiz.draws.handed-out', [$this->tenant, $this->event, $this->draw]))
+            ->post(route('tenants.events.quiz.awards.handed-out', [$this->tenant, $this->event, $this->award]))
             ->assertRedirect();
 
         $this->tenant->asCurrent(function () {
-            $draw = $this->draw->fresh();
-            $this->assertNotNull($draw->handed_out_at);
-            $this->assertSame($this->owner->id, (int) $draw->handed_out_by_user_id);
+            $award = $this->award->fresh();
+            $this->assertNotNull($award->handed_out_at);
+            $this->assertSame($this->owner->id, (int) $award->handed_out_by_user_id);
             $this->assertSame(1, Activity::where('description', AuditLogType::QuizPrizeHandedOut->value)->count());
         });
     }
@@ -121,12 +123,12 @@ class QuizWinnersTest extends TestCase
         });
     }
 
-    public function test_un_tirage_d_un_autre_evenement_recoit_404(): void
+    public function test_un_lot_d_un_autre_evenement_recoit_404(): void
     {
         $otherEvent = $this->quizEvent($this->tenant);
 
         $this->actingAs($this->owner)
-            ->post(route('tenants.events.quiz.draws.handed-out', [$this->tenant, $otherEvent, $this->draw]))
+            ->post(route('tenants.events.quiz.awards.handed-out', [$this->tenant, $otherEvent, $this->award]))
             ->assertNotFound();
     }
 

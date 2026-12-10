@@ -48,7 +48,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production exec app ph
 | --- | --- |
 | Les joueurs (téléphones liés aux billets) | Les manches |
 | Les réponses | Les questions et leurs propositions |
-| Les tirages et les gagnants | Les durées |
+| Les podiums et les gagnants | Les durées |
 | Les lots marqués comme remis | Le journal d'audit |
 
 Ensuite, le jeu revient à « La partie va commencer », même s'il était terminé, et les téléphones doivent le
@@ -56,6 +56,12 @@ rejoindre de nouveau. La partie d'essai n'est pas concernée.
 
 **Cette remise à zéro ne s'annule pas.** Après la vraie soirée, elle effacerait les gagnants : ne la lancer
 que pour des essais.
+
+## Points et gagnants
+
+Un point par bonne réponse. À égalité, le plus rapide sur ses réponses justes l'emporte. L'animateur
+affiche le podium à la fin de chaque manche, puis le classement général. La page « Gagnants » liste les
+trois premiers de chaque manche et du jeu, pour la remise des lots.
 
 ## Les résultats des invités
 
