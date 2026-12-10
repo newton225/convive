@@ -109,9 +109,9 @@ export default function QuizRehearsalCards({
                         {/* Ouvre WhatsApp avec le message pret : on choisit le destinataire, sans frais. */}
                         {card.ticketUrl ? (
                             <Button
-                                variant="outline"
+                                // Couleurs fixes : la page reste blanche meme en mode sombre, pour l'impression.
                                 size="sm"
-                                className="print:hidden"
+                                className="bg-green-700 text-white hover:bg-green-800 print:hidden"
                                 asChild
                             >
                                 <a
